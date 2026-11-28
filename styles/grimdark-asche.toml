@@ -12,10 +12,13 @@ site_font = "IM Fell English"
 fonts = ["serif"]
 text_scale = 1.15
 hide = ["poi_r20", "road_oneway*"]
+overlay = "kathedrale"   # Eckbeschläge mit Kerzen als CSS-Ebene im Browser
 attribution = "Kartenstil: eigene Gestaltung"
 stains = { blend = "dunst", color = "#e6eaec", strength = 0.45, threshold = 0.4, edge = 3, stretch = 3 }   # Nebel- und Rauchschwaden, eingebacken
 # Kerzengruppen mit Lichtschein neben Kirchen, Denkmälern und Bildstöcken (candles(), Nutzerwunsch 2026-11-28)
 candles = { image = "kerzen", glow = "#ff9a3a", opacity = 0.9 }
+# POI-Symbole als Plaketten: Stahlring mit sechs Nieten statt des getönten Kreises (poi_sprite(), Nutzerwunsch 2026-11-28)
+poi_badge = { ring = "#5d6a74", rivet = "#c3ccd2", disc = "#e6eaec" }
 
 [paint."background"]
 background-color = "#b9c2c7"
@@ -107,10 +110,22 @@ text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 22, 17, 28]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 [layout."label_town"]
+icon-image = "plakette"          # Schild mit abgeschrägten Ecken, auf die Textlänge gedehnt
+icon-text-fit = "both"
+icon-text-fit-padding = [0, 12, -3, 12]
+icon-size = 1
+text-anchor = "center"
+text-offset = [0, 0]
 text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 22, 14, 29, 17, 37]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 [layout."label_city"]
+icon-image = "plakette"          # Schild mit abgeschrägten Ecken, auf die Textlänge gedehnt
+icon-text-fit = "both"
+icon-text-fit-padding = [0, 12, -3, 12]
+icon-size = 1
+text-anchor = "center"
+text-offset = [0, 0]
 text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 8, 21, 11, 30, 14, 39, 17, 48]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
@@ -168,6 +183,7 @@ drips = 8
 drip_amt = 0.6
 
 [patterns]
+plakette = { symbol = "plakette", color = "#8a3a14", bg = "none", fill = "#dfe4e6", stretch = 8 }
 kerzen = { symbol = "kerzen", color = "#ff9a2a", bg = "none", fill = "#efe6cf" }
 warnstreifen = { symbol = "warnstreifen", color = "#b39c86", bg = "#a9b2b8", fill = "#e8dfc8" }
 fenster = { symbol = "spitzbogen", color = "#b4501c", bg = "#27313a" }

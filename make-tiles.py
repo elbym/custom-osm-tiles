@@ -228,7 +228,7 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
                       "poses": fspec.get("poses")}
     weight = {"mono": "bold", "pixel": "bold", "serif": "light"}.get(fcfg.get("group"), "regular")
     s["sprite"] = poi_sprite(weight, p["background"]["background-color"], accent, p["poi_*"]["text-color"],
-                             t.get("mode") == "dark", t.get("patterns"), figs)
+                             t.get("mode") == "dark", t.get("patterns"), figs, t.get("poi_badge"))
     if "water_lines" in t:
         water_lines(s, **t["water_lines"])
     for lid, spec in t.get("outlines", {}).items():
@@ -787,7 +787,7 @@ def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, 
                    "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 16, 0.85, 17, 1]}})
 
 
-def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None):
+def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=None):
     """Sprite wie style/ofm(@2x), aber die POI-Bilder aus style/icons.toml neu: Phosphor-Symbol in der POI-Farbe
     auf einem Kreis in dezentem Akzent (dunkel 22 %, hell 16 % Akzent über dem Grund), Ring 45 %.
     Liegt in style/sprites/ (gitignored, im Container unter /data); je Kombination nur einmal erzeugt.
@@ -800,6 +800,8 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None):
     mix = lambda t: "#%02x%02x%02x" % tuple(round(b + (a - b) * t) for b, a in zip(hexrgb(bg), hexrgb(accent)))
     disc, ring = mix(0.22 if dark else 0.16), mix(0.45)
     name = f"sprites/{weight}-{bg[1:]}-{accent[1:]}-{glyph[1:]}"
+    if badge:  # poi_badge im Stil: Plakette statt Kreis
+        name += "-" + hashlib.sha1(json.dumps(badge, sort_keys=True).encode()).hexdigest()[:6]
     if patterns or figs:  # Figuren und Muster mit Dateiinhalt im Hash, sonst bliebe nach dem Nachzeichnen das alte Sprite
         drawn = [f.read_text() for n in (figs or {}).get("names", []) for f in fig_poses(n, (figs or {}).get("poses"))]
         drawn += [(ROOT / "vendor" / "patterns" / f"{s['symbol']}.svg").read_text() for s in (patterns or {}).values()]
@@ -826,6 +828,9 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None):
                        f'<g transform="translate({x},{h}) scale({pr})" color="{spec["color"]}">'
                        f'{body.replace("FILL", spec.get("fill", "none"))}</g>')
             idx[pn] = {"x": x, "y": h, "width": d, "height": d, "pixelRatio": pr}
+            if spec.get("stretch"):  # dehnbares Schild für icon-text-fit: Ecken (stretch px) bleiben, Mitte dehnt sich
+                c = spec["stretch"] * pr
+                idx[pn].update(stretchX=[[c, d - c]], stretchY=[[c, d - c]], content=[c, c, d - c, d - c])
         h += ph
         if figs:  # Figurenzeilen, jede Pose normal und gespiegelt; Zeichnung zweimal: breiter Sticker-Rand, darüber Tusche
             fh = figs["size"] * pr
@@ -855,6 +860,16 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None):
             body = re.sub(r"^<svg[^>]*>|</svg>\s*$", "", f.read_text()).replace(
                 'stroke-width="16"', f'stroke-width="{STROKE[weight]}" color="{glyph}"')
             g = d * 0.62  # Symbolgröße relativ zum Kreis
+            if badge:  # Plakette (Grimdark): dunkle Scheibe, breiter Stahlring mit Nieten, Symbol kleiner
+                g, cx, cy, rr = d * 0.5, r["x"] + d / 2, r["y"] + d / 2, d / 2 - 1.1 * pr
+                svg.append(f'<circle cx="{cx}" cy="{cy}" r="{rr}" fill="{badge.get('disc', disc)}" stroke="{badge['ring']}" '
+                           f'stroke-width="{2.2 * pr}"/><circle cx="{cx}" cy="{cy}" r="{rr - 1.1 * pr}" fill="none" '
+                           f'stroke="#000" stroke-opacity="0.6" stroke-width="{0.5 * pr}"/>'
+                           + "".join(f'<circle cx="{cx + rr * math.cos(a * math.pi / 3 + math.pi / 6):.2f}" '
+                                     f'cy="{cy + rr * math.sin(a * math.pi / 3 + math.pi / 6):.2f}" r="{0.75 * pr}" '
+                                     f'fill="{badge["rivet"]}"/>' for a in range(6))
+                           + f'<g transform="translate({cx - g / 2},{cy - g / 2}) scale({g / 256})" fill="{glyph}">{body}</g>')
+                continue
             svg.append(f'<circle cx="{r["x"] + d / 2}" cy="{r["y"] + d / 2}" r="{d / 2 - pr / 2}" fill="{disc}" '
                        f'stroke="{ring}" stroke-width="{pr}"/>'
                        f'<g transform="translate({r["x"] + (d - g) / 2},{r["y"] + (d - g) / 2}) scale({g / 256})" '

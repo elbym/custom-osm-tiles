@@ -1,0 +1,8 @@
+<!-- Schild Grimdark (Nutzerwunsch 2026-11-28): dunkle Platte mit abgeschrägten Ecken, Rand in currentColor, feine
+     zweite Linie innen und vier Nieten, wie die Kästen auf den Bildschirmen der Vorlage. Platte = FILL. Dehnbar
+     (stretch = 8 in [patterns]): die äußeren 8 px bleiben, die Mitte wird für icon-text-fit gedehnt (32×32) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<path d="M5 0.75 H27 L31.25 5 V27 L27 31.25 H5 L0.75 27 V5 Z" fill="FILL" fill-opacity="0.88" stroke="currentColor" stroke-width="1.5"/>
+<path d="M5.8 3 H26.2 L29 5.8 V26.2 L26.2 29 H5.8 L3 26.2 V5.8 Z" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="0.6"/>
+<g fill="currentColor" fill-opacity="0.8"><circle cx="6" cy="6" r="0.9"/><circle cx="26" cy="6" r="0.9"/><circle cx="6" cy="26" r="0.9"/><circle cx="26" cy="26" r="0.9"/></g>
+</svg>

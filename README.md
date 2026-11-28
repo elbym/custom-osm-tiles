@@ -422,6 +422,9 @@ Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Ortsnamen in Fraktur. Bi
   - Ortsnamen gerahmt wie Zeilen auf den Bildschirmen: `++ Bielefeld ++`, Ortsteile `// MITTE //`, in Schrift und Farbe der Karte.
   - Marker als grüner Bildschirm in einem Stahlgehäuse mit abgeschrägten Ecken und Schädel obenauf (`look = "cogitator"`). Das ist das einzige Grün im Stil.
   - Kerzengruppen mit warmem Lichtschein neben Kirchen, Denkmälern und Bildstöcken (`candles` im Stil).
+  - Städte- und Ortsnamen auf dunklen Schildern mit abgeschrägten Ecken und orangem Rand, die sich der Namenslänge anpassen (Muster mit `stretch`, `icon-text-fit`).
+  - POI-Symbole als Plaketten: Stahlring mit sechs Nieten statt des getönten Kreises (`poi_badge` im Stil).
+  - Eiserne Eckbeschläge mit Nieten über der Karte, oben je drei Kerzen (`overlay = "kathedrale"`, eine CSS-Ebene im Browser, nicht in den Kacheln).
 - Renderzeit: 97 s für 198 Retina-Kacheln auf Zoom 16.
 
 ### Eigenen Stil schreiben
