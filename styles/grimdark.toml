@@ -26,6 +26,7 @@ fill-color = "#10171c"
 fill-opacity = 1
 [paint."landuse-industrial"]
 fill-color = "#121a20"
+fill-pattern = "warnstreifen"   # Industrie: abgenutzte Warnstreifen
 [paint."park"]
 fill-color = "#111a18"
 [paint."landcover-*"]
@@ -154,7 +155,31 @@ minzoom = 14
 layout = { line-cap = "round" }
 paint = { line-color = "#ff7a2a", line-blur = 0.8, line-width = 1.8, line-offset = -8, line-dasharray = [0, 8.7] }
 
+# Bemalung wie bei einer Miniatur (mini_paint(), Nutzerwunsch 2026-11-28): Slapchop/Zenitlicht, Wash, Drybrush,
+# Kantenlicht, Chipping, Kratzer, Rost und Rostlaufspuren; Licht von oben links
+[mini]
+light = "#6f8494"       # Zenitlicht auf den Dachkanten zum Licht
+zenith = 0.6
+shadow = 0.5
+glaze = 0.3
+wash = 0.55
+wash_seam = 0.6
+metal = "#9aa8b2"       # Drybrush
+drybrush = 0.5
+edge = "#d5dee4"        # Kantenlicht
+edge_amt = 0.7
+chip = "#c3ccd2"
+chips = 0.2
+scratch = "#b9c4cb"
+scratch_amt = 0.65
+scratches = 0.5
+rust = "#7a3b1c"
+rust_amt = 0.4
+drips = 8
+drip_amt = 0.65
+
 [patterns]
+warnstreifen = { symbol = "warnstreifen", color = "#40241e", bg = "#141a1f", fill = "#e8dfc8" }
 fenster = { symbol = "spitzbogen", color = "#ff7a1a", bg = "#141c22" }
 schaedel = { symbol = "schaedel", color = "#4a5a64", bg = "#111a18" }
 

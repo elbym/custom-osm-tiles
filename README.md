@@ -275,6 +275,8 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Bernstein** / **Phosphor** | VT323 | 🟢 easy | eigener Entwurf: Röhrenmonitor → [Details](#bernstein--phosphor) |
 | **Cyberpunk Day** / **Neon Cyberpunk** | Space Mono | 🟢 easy | maptoposter „neon_cyberpunk“ (MIT) → [Details](#cyberpunk-day--neon-cyberpunk) |
 | **Datamosh** / **Signalverlust** | Fira Code | 🔴 dangerzone | eigener Entwurf: kaputte Bilddaten → [Details](#datamosh--signalverlust) |
+| **Klötzchen** / **Klötzchen Nacht** | Departure Mono | 🟠 heavy | eigener Entwurf (Arbeitstitel): Stadt aus Spielsteinen → [Details](#klötzchen--klötzchen-nacht) |
+| **Grimdark Asche** / **Grimdark** | IM Fell English | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
 
 **Renderzeit** (gemessen auf einem 8-Kern-Rechner: 154 Retina-Kacheln auf Zoom 16 um die Bielefelder Innenstadt, je Stil ein Lauf. Gemessen sind die in der Tabelle genannten Stile; die übrigen sind nach ihren Effekten eingeordnet, z. B. Sonnenaufgang wie Stadtlichter. Bei zwei Angaben gilt die erste für hell, die zweite für dunkel):
 
@@ -282,7 +284,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 |---|---|---|---|
 | 🟢 easy | 8–15 s | 1× | nur Farben, Muster und Figuren; rendert der Kartenserver allein (gemessen: Clear 12 s, Schwarzplan 8 s, Anime 14 s, Island 13 s, Gaslicht 14 s) |
 | 🟠 heavy | 19–41 s | 1,5–3,5× | Stadtlichter/Sonnenaufgang: viele weichgezeichnete Lichtebenen (19 s); Historisch, Kupferstich, Kupferplatte, Nordlicht: Flecken bzw. Nordlicht werden in jede Kachel eingerechnet (Historisch 25 s, Nordlicht 41 s) |
-| 🔴 dangerzone | 1–2,5 min | 6–13× | Pixel-Nachbearbeitung jeder Kachel samt ihrer acht Nachbarn: Aquarell (75 s), Glitch (72 s / 86 s), CMYK-Druckraster (153 s) |
+| 🔴 dangerzone | 1–2,5 min | 6–13× | Pixel-Nachbearbeitung jeder Kachel samt ihrer acht Nachbarn: Aquarell (75 s), Glitch (72 s / 86 s), CMYK-Druckraster (153 s), Grimdark (Miniatur-Bemalung und Dunst; 97 s für 198 Kacheln) |
 
 Der 8-Bit-Modus (`--pixel`) kommt bei jedem Stil obendrauf (zwei Durchläufe in dreifacher Auflösung); er ist nicht gemessen.
 
@@ -399,6 +401,24 @@ Eigener Entwurf (Familie Glitch), Schrift Fira Code. Die Fehler werden als Pixel
 - **Datamosh** (hell): nüchterne helle Karte, Straßen in Tinte, ohne Neonblöcke.
 - Fehlerbilder: JPEG-Streifen mit gekippten Bytes (Farbstich und versetzte Blockzeilen, nach jpg-glitch von snorpey), kopierte oder verpixelte Makroblöcke, seitlich versetzte Bänder mit RGB-Split, Pixel-Sorting, Scanlines.
 - Alle Fehler hängen an Weltkoordinaten, die Kacheln passen daher nahtlos aneinander.
+
+#### Klötzchen / Klötzchen Nacht
+
+Eigener Entwurf, Arbeitstitel, Schrift Departure Mono. Die allgemeine Idee von Fallklötzchen-Spielen, ohne Namen, Originalfarben oder die Steinformen eines bestimmten Spiels.
+
+- Spielfeld mit feinem Raster, Gebäude als Spielsteine in sieben eigenen Farben (nach OSM-ID), mit Lichtkante, Schatten und Zellenraster.
+- Planetiler fasst in der Altstadt viele Häuser zu einem Objekt zusammen (ID endet auf 0). Diese Blöcke werden als bunter Haufen aus Zweiersteinen gezeichnet, sonst wären sie einfarbig.
+- Renderzeit: 26 s für 198 Retina-Kacheln auf Zoom 16 (viele Muster- und Zusatzebenen).
+
+#### Grimdark Asche / Grimdark
+
+Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Ortsnamen in Fraktur. Bildstimmung nach einem Fan-Kurzfilm: nur die Stimmung, keine Namen, Wappen oder Abzeichen aus Film oder Spielwelt.
+
+- **Grimdark** (dunkel): kalter blaugrauer Stahl, Licht nur in Orange und Rotorange. Häuser als Stahlblöcke, in den Wänden glimmen Spitzbogenfenster. Friedhöfe mit Totenschädeln, Industrie mit abgenutzten Warnstreifen.
+- **Grimdark Asche** (hell): dieselbe Stadt bei kaltem, nebligem Tageslicht.
+- Rauchschwaden werden in die Kacheln eingerechnet (`stains` mit `blend = "dunst"`). Größere Straßen haben einen Glutschein und Funkenspuren.
+- Bemalung wie bei einer Miniatur (`[mini]` im Stil): Zenitlicht (Slapchop) und dunkle Säume (Wash), Metall-Drybrush und Kantenlicht zur Lichtseite, abgeplatzte Farbe (Chipping), Kratzer, Rost und Rostlaufspuren. Licht von oben links, alles nahtlos über Kachelgrenzen. Jede Technik hat im Block `[mini]` eine eigene Stärke.
+- Renderzeit: 97 s für 198 Retina-Kacheln auf Zoom 16.
 
 ### Eigenen Stil schreiben
 

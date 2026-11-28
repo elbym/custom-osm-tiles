@@ -22,6 +22,7 @@ fill-color = "#b1bac0"
 fill-opacity = 1
 [paint."landuse-industrial"]
 fill-color = "#a9b2b8"
+fill-pattern = "warnstreifen"   # Industrie: abgenutzte Warnstreifen
 [paint."park"]
 fill-color = "#a3ada8"
 [paint."landcover-*"]
@@ -136,7 +137,30 @@ minzoom = 14
 layout = { line-cap = "round" }
 paint = { line-color = "#b4401a", line-blur = 0.8, line-width = 1.8, line-offset = -8, line-dasharray = [0, 8.7] }
 
+# Bemalung wie bei einer Miniatur (mini_paint(), Nutzerwunsch 2026-11-28), auf hellem Grund etwas zurückhaltender
+[mini]
+light = "#8a9aa6"
+zenith = 0.55
+shadow = 0.45
+glaze = 0.25
+wash = 0.4
+wash_seam = 0.5
+metal = "#b3bfc7"
+drybrush = 0.45
+edge = "#e3e9ed"
+edge_amt = 0.6
+chip = "#d3dbe0"
+chips = 0.18
+scratch = "#c6cfd5"
+scratch_amt = 0.65
+scratches = 0.45
+rust = "#8a4a22"
+rust_amt = 0.35
+drips = 8
+drip_amt = 0.6
+
 [patterns]
+warnstreifen = { symbol = "warnstreifen", color = "#b39c86", bg = "#a9b2b8", fill = "#e8dfc8" }
 fenster = { symbol = "spitzbogen", color = "#b4501c", bg = "#27313a" }
 schaedel = { symbol = "schaedel", color = "#5d6a70", bg = "#a3ada8" }
 

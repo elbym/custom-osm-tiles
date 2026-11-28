@@ -1385,6 +1385,128 @@ def holo_split(style, terrain=False):
     return m, b
 
 
+def mini_split(style):
+    """mini im Stil (Grimdark, Nutzerwunsch 2026-11-28): Gebäude-Durchgang für mini_paint(). Auf Schwarz: Grundriss
+    rgb(255, 0, 0), darüber das versetzte Dach (building-top samt fill-translate) rgb(255, 255, 0), auf dem Dach jede
+    Hauskante weiß (B = Fugen zwischen den von Planetiler zusammengefassten Häusern). Also R = Haus samt Wandstreifen,
+    G = Dach, B = Fugen."""
+    b = json.loads(json.dumps(style))
+    roof = next(l for l in b["layers"] if l["id"] == "building-top")
+    tr = roof.get("paint", {}).get("fill-translate", [0, 0])
+    for l in b["layers"]:
+        if l["type"] == "background":
+            l["paint"] = {"background-color": "#000000"}
+        elif l["id"] == "building":
+            l["paint"] = {"fill-color": "#ff0000", "fill-antialias": True}
+        elif l["id"] == "building-top":
+            l["paint"] = {"fill-color": "#ffff00", "fill-antialias": True, "fill-translate": tr}
+        else:
+            l.setdefault("layout", {})["visibility"] = "none"
+    i = next(i for i, l in enumerate(b["layers"]) if l["id"] == "building-top")
+    b["layers"].insert(i + 1, {"id": "mini-fuge", "type": "line", "source": roof["source"], "source-layer": "building",
+                               "paint": {"line-color": "#ffffff", "line-width": .8, "line-translate": tr}})
+    return b
+
+
+def mini_paint(img, mask, ox, oy, k, cfg):
+    """Bemalung wie bei einer Miniatur (mini im Stil, Grimdark; Nutzerwunsch 2026-11-28 nach Standbildern aus Kurzfilmen):
+    img = Karte RGB 0..1, mask = mini_split()-Durchgang, ox/oy Weltkoordinate der linken oberen Ecke, k Bildpixel je
+    Weltpixel. Licht kommt von oben links. Alles Rauschen hängt an Weltkoordinaten, daher nahtlos (Rand aus Nachbarn).
+    1. Slapchop/Zenitlicht: Dachkanten zum Licht aufgehellt (light), abgewandte abgedunkelt, die Farbe ungleich lasiert
+    2. Wash: dunkle Säume am Boden um die Häuser (Umgebungsverdeckung) und in den Fugen der Dächer
+    3. Drybrush: körniges Metall auf den Kanten zur Lichtseite, Kantenlicht als feine Linie, Chipping: helle Splitter
+       mit dunklem Schatten an allen Dachkanten
+    4. Kratzer auf den Dächern, Rost in Fugen und Flecken, Rostlaufspuren nach unten unter den Dachkanten"""
+    import numpy as np
+    from scipy import ndimage
+    from PIL import Image, ImageDraw
+    hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    mix = lambda a, c, t: a * (1 - t[..., None]) + hexc(c) * t[..., None]
+    h, w, _ = img.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    gx, gy = ox + xx / k, oy + yy / k
+    house, roof, seam = mask[..., 0], mask[..., 1], mask[..., 2] * mask[..., 1]
+    blur = lambda a, s: ndimage.gaussian_filter(a, s * k)
+    out = img.copy()
+
+    # 1. Slapchop: Neigung der weichgezeichneten Dachmaske; Kante oben links zeigt zum Licht
+    hb = blur(roof, cfg.get("bevel", 2.5))
+    dy, dx = np.gradient(hb)
+    lit = (dx + dy) / np.sqrt(2) * cfg.get("bevel", 2.5) * k * 2.5      # ~ -1 … 1 an den Kanten
+    glaze = 1 + (vnoise(gx / 14, gy / 14, 301) - .5) * cfg.get("glaze", .3)   # ungleich lasiert
+    out = out * np.where(roof > .5, glaze, 1)[..., None]
+    out = mix(out, cfg.get("light", "#7f93a3"), np.clip(lit, 0, 1) * roof * cfg.get("zenith", .6))
+    out = out * (1 - np.clip(-lit, 0, 1) * roof * cfg.get("shadow", .5))[..., None]
+
+    # 2. Wash: Boden um die Häuser und Fugen auf den Dächern
+    ao = blur(house, cfg.get("ao_r", 4)) * (1 - house)
+    out = out * (1 - np.clip(ao * 1.6, 0, 1) * cfg.get("wash", .55))[..., None]
+    out = out * (1 - np.clip(blur(seam, .7) * 2, 0, 1) * cfg.get("wash_seam", .6))[..., None]
+
+    # 3. Kanten: Band innen an der Dachkante (breit für Drybrush/Chipping, schmal für Kantenlicht)
+    band = lambda s: roof * np.clip((roof - blur(roof, s)) * 4, 0, 1)
+    side = np.clip(lit * 3, 0, 1)                                         # nur Lichtseite
+    grain = vnoise(gx / 1.3, gy / 1.3, 311) * .6 + vnoise(gx / .6, gy / .6, 313) * .4
+    dry = band(3) * side * np.clip((grain - (1 - cfg.get("drybrush", .5))) * 4, 0, 1)
+    out = mix(out, cfg.get("metal", "#9aa8b2"), dry * .8)
+    out = mix(out, cfg.get("edge", "#d5dee4"), band(.8) * side * cfg.get("edge_amt", .7))
+    sponge = vnoise(gx / 2.2, gy / 2.2, 321) * .7 + vnoise(gx / .8, gy / .8, 323) * .3
+    chip = band(2.5) * (sponge > 1 - cfg.get("chips", .12))
+    shadow = np.roll(np.roll(chip, int(k), 0), int(k), 1) * (1 - chip)
+    out = out * (1 - shadow * .55)[..., None]
+    out = mix(out, cfg.get("chip", "#c3ccd2"), chip.astype(float) * .9)
+
+    # 4. Kratzer: je Weltzelle (24 px) mit Wahrscheinlichkeit scratches ein Strich, nur auf Dächern
+    cell = 24
+    sc = Image.new("L", (w, h))
+    d = ImageDraw.Draw(sc)
+    for cx in range(int(ox // cell) - 1, int((ox + w / k) // cell) + 1):
+        for cy in range(int(oy // cell) - 1, int((oy + h / k) // cell) + 1):
+            if ihash(cx, cy, 331) > cfg.get("scratches", .35):
+                continue
+            px0, py0 = (cx + ihash(cx, cy, 332)) * cell, (cy + ihash(cx, cy, 333)) * cell
+            ang, ln = ihash(cx, cy, 334) * np.pi, 4 + ihash(cx, cy, 335) * 10
+            p0 = ((px0 - ox) * k, (py0 - oy) * k)
+            p1 = (p0[0] + np.cos(ang) * ln * k, p0[1] + np.sin(ang) * ln * k)
+            d.line([p0, p1], fill=255, width=max(1, round(.5 * k)))
+    scr = np.asarray(sc, float) / 255 * roof
+    out = out * (1 - np.roll(scr, int(k), 0) * .35)[..., None]
+    out = mix(out, cfg.get("scratch", "#b9c4cb"), scr * cfg.get("scratch_amt", .45))
+
+    # Rost: Flecken und Fugen auf den Dächern, Laufspuren nach unten (Süden) unter der Dachunterkante
+    rust = cfg.get("rust", "#7a3b1c")
+    spots = np.clip((vnoise(gx / 5, gy / 5, 341) * .7 + vnoise(gx / 1.5, gy / 1.5, 343) * .3 - .68) * 5, 0, 1) * roof
+    out = mix(out, rust, np.clip(spots + blur(seam, 1) * .8, 0, 1) * cfg.get("rust_amt", .35))
+    lower = np.clip(roof - np.roll(roof, int(k), 0), 0, 1)               # Dachunterkante
+    cols = vnoise(gx / 1.5, np.full_like(gx, 7.5), 351)
+    run, L = np.zeros_like(roof), int(cfg.get("drips", 8) * k)
+    for i in range(1, L + 1):
+        run = np.maximum(run, np.roll(lower, i, 0) * (cols > .45 + .45 * i / L) * (1 - i / (L + 1)))
+    out = mix(out, rust, run * (1 - roof) * cfg.get("drip_amt", .5))
+    return np.clip(out, 0, 1)
+
+
+def mini_tile(tiles, base, z, x, y, sfx, cfg):
+    """Eine Kachel bemalen (mini_paint()): Karte aus den fertig gerenderten Nachbarkacheln auf der Platte (fehlt eine,
+    Rand des Gebiets: Mitte wiederholt), Gebäude-Durchgang über parent(); mit einem Achtel Kachel Rand."""
+    import numpy as np
+    from PIL import Image
+    def disk(i, j):
+        f = tiles / str(z) / str(x + i) / f"{y + j}{sfx}.png"
+        return np.asarray(Image.open(f if f.exists() else tiles / str(z) / str(x) / f"{y}{sfx}.png").convert("RGB"))
+    def srv(i, j):
+        return np.asarray(Image.open(io.BytesIO(parent(f"{base}/{z}/{x + i}/{y + j}{sfx}.png"))).convert("RGB"))
+    big = lambda g: np.concatenate([np.concatenate([g(i, j) for i in (-1, 0, 1)], 1) for j in (-1, 0, 1)], 0)
+    mp, mk = big(disk), big(srv)
+    s = mp.shape[0] // 3
+    m, k = s // 8, s / 256
+    cut = lambda a: a[s - m:2 * s + m, s - m:2 * s + m] / 255
+    out = mini_paint(cut(mp), cut(mk), x * 256 - m / k, y * 256 - m / k, k, cfg)[m:m + s, m:m + s]
+    buf = io.BytesIO()
+    Image.fromarray((out * 255).round().astype(np.uint8)).save(buf, "PNG")
+    return buf.getvalue()
+
+
 def pixel_holo(holo, fl, line):
     """holo-Einstellungen für 8 Bit: das Licht entsteht fl-mal gröber (Vorfahrkachel eine Stufe feiner als die Karte),
     also Weltpixel-Werte ÷ fl (Meter-Werte bleiben, mpp kommt aus z). Vereinfacht, weil dünne Kanten und Rauschen in
@@ -2145,10 +2267,13 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     holo = meta.get("holo")  # Hologramm: Gebäude als eigener Durchgang, holo_light() legt sie aufhellend über die Karte
     if holo:
         style, bld = holo_split(style, "terrain" in holo)
+    mini = None if a.pixel else meta.get("mini")  # Miniatur-Bemalung (Grimdark): Gebäudemasken als eigener Durchgang
+    if mini:
+        mbld = mini_split(style)
     # Beschriftung scharf obenauf, außer bei glitch: dort trifft der Fehler auch die Schrift (Nutzerwunsch 2026-11-27)
-    crisp = holo or (wc and wc[0] is not glitch)
+    crisp = holo or mini or (wc and wc[0] is not glitch)
     if a.pixel or crisp:  # Beschriftung getrennt rendern, dither_tiles()/over() backt sie ein
-        style, labels = split_labels(style, shift=bool(a.pixel) or not (wc or holo))  # 8-Bit: eine Stufe feiner
+        style, labels = split_labels(style, shift=bool(a.pixel) or not (wc or holo or mini))  # 8-Bit: eine Stufe feiner
     stains = meta.get("stains")  # Versuch: Flecken eingebacken
     colors = a.colors or meta.get("colors", 32)  # colors im Stil: weiche Verläufe (Lichthöfe) brauchen mehr als 32
     crops = []   # --pixel: (Kachel, URL der Beschriftungs-Vorfahrkachel ohne Basis, f, qx, qy)
@@ -2180,7 +2305,7 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                 f.write_bytes(lowres(parent(f"{base}/{z - n}/{x >> n}/{y >> n}@{PIXEL_SS}x.png"),
                                      a.pixel, x % a.pixel, y % a.pixel))
                 return f
-            elif wc or holo:  # Gebäude, Beschriftung und pngquant erst in weiteren Durchgängen
+            elif wc or holo or mini:  # Gebäude, Bemalung, Beschriftung und pngquant erst in weiteren Durchgängen
                 if ext != "png":
                     sys.exit("watercolor/halftone/glitch/holo nur mit PNG")
                 data = wc_tile(base, z, x, y, sfx, wc) if wc else fetch(f"{base}/{z}/{x}/{y}{sfx}.png")
@@ -2251,6 +2376,19 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                         data = screen(data, wc_tile(base, *zxy(f), (terrain_light, holo["terrain"])), holo["terrain"].get("blend"))
                     f.write_bytes(screen(data, wc_tile(base, *zxy(f), (holo_light, holo)), holo.get("blend")))
                 list(progress(pool.map(holo_tile, written), len(written), f"{tag} Holo"))
+    if mini:  # Bemalung; Ergebnis erst neben die Kachel schreiben, die Nachbarn brauchen noch die unbemalte Karte
+        parent.cache_clear()
+        with tileserver(mbld, out.name + "-mini", mb) as base:
+            def mini_one(f):
+                z, x, y, sfx = zxy(f)
+                data = mini_tile(out / "tiles", base, z, x, y, sfx, mini)
+                if stains:  # Dunst über die bemalte Karte, unter die Beschriftung
+                    data = stain_png(data, x, y, stains)
+                (f.parent / f"{f.stem}.mini.png").write_bytes(data)
+            with ThreadPoolExecutor(POST_WORKERS) as pool:
+                list(progress(pool.map(mini_one, written), len(written), f"{tag} Bemalung"))
+        for f in written:
+            (f.parent / f"{f.stem}.mini.png").replace(f)
     if crisp and not a.pixel:  # 8-Bit: Beschriftung hat dither_tiles() schon eingebacken
         parent.cache_clear()
         with tileserver(labels, out.name + "-labels", mb) as base:

@@ -1,0 +1,6 @@
+<!-- Warnstreifen (Grimdark): diagonale Streifen in color, 8 breit alle 16 (geht in 32 auf, daher nahtlos), dazu feine
+     Abnutzung als hellere Kratzer in FILL (32×32, currentColor) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<g fill="currentColor"><path d="M0 0h8l-32 32h-8z"/><path d="M16 0h8l-32 32h-8z"/><path d="M32 0h8l-32 32h-8z"/><path d="M48 0h8l-32 32h-8z"/></g>
+<g stroke="FILL" stroke-width=".6" opacity=".5"><path d="M5 20l3-1"/><path d="M22 9l4-2"/><path d="M14 27h2"/></g>
+</svg>
