@@ -1,0 +1,145 @@
+# "Grimdark" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): düstere Gotik trifft Science-Fiction, als Ästhetik
+# allgemein; keine Namen, Wappen, Figuren oder Begriffe aus einem bestimmten Spiel oder Universum.
+#   - Grund rußschwarz, Häuser dunkles Eisen mit Messingkante, in den Wänden glimmen Spitzbogenfenster (rot-amber)
+#   - Straßen Bronze und Messing, Hauptstraßen goldenes Messing mit leichtem Schein, Autobahn blutrot glimmend
+#   - Grün aschig, Wasser ölig-dunkel, Friedhöfe mit Totenschädeln
+#   - Ortsnamen in Fraktur, sonst IM Fell English; Beschriftung in Pergamentgold (Markerfarbe)
+title = "Grimdark"
+category = "nerd"
+mode = "dark"
+family = "Grimdark"
+order = 91
+font = "IM Fell English"
+preview_font = "Maple Mono"
+site_font = "IM Fell English"
+fonts = ["serif"]
+text_scale = 1.15
+hide = ["poi_r20", "road_oneway*"]
+attribution = "Kartenstil: eigene Gestaltung"
+
+[paint."background"]
+background-color = "#1c1712"
+[paint."landuse-*"]
+fill-color = "#201a14"
+fill-opacity = 1
+[paint."landuse-industrial"]
+fill-color = "#1e1a15"
+[paint."park"]
+fill-color = "#1d1f17"
+[paint."landcover-*"]
+fill-color = "#1d1f17"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#1a1d15"
+[paint."landuse-cemetery"]
+fill-pattern = "schaedel"
+fill-color = "#1d1f17"
+
+[paint."water*"]
+fill-color = "#0d1513"
+line-color = "#2b3d36"
+
+# Häuser als fast schwarze Blöcke: Grundriss mit glimmenden Spitzbogenfenstern, Dach 3 px nach oben links versetzt, Messingkante
+[paint."building"]
+fill-pattern = "fenster"
+[paint."building-top"]
+fill-opacity = 1
+fill-color = "#0e0b09"
+fill-outline-color = "#8a6d3b"
+fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]]
+
+[paint."*-minor*"]
+line-color = "#4d3f30"
+[paint."*-service-track"]
+line-color = "#3a3027"
+[paint."*-link"]
+line-color = "#6e5a36"
+[paint."*-secondary-tertiary*"]
+line-color = "#6e5a36"
+[paint."*-primary*"]
+line-color = "#b08a42"
+[paint."*-trunk*"]
+line-color = "#b08a42"
+[paint."*-motorway*"]
+line-color = "#a3221c"
+[paint."*-casing"]
+line-color = "#0b0907"
+[paint."*-primary*-casing"]
+line-color = "#b08a42"
+line-blur = 3
+line-opacity = 0.3
+[paint."*-trunk*-casing"]
+line-color = "#b08a42"
+line-blur = 3
+line-opacity = 0.3
+[paint."*-motorway*-casing"]
+line-color = "#c22a20"
+line-blur = 4
+line-opacity = 0.45
+[paint."highway-area"]
+fill-color = "#241e18"
+fill-outline-color = "#3b3128"
+[paint."aeroway-*"]
+fill-color = "#211c17"
+line-color = "#211c17"
+[paint."*-path"]
+line-color = "#4d4033"
+[paint."*railway*"]
+line-color = "#5a4a3a"
+
+[paint."*label*"]
+text-color = "#c9a96a"
+text-halo-color = "#16120e"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."highway-name-*"]
+text-color = "#a8956c"
+text-halo-color = "#16120e"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#a8956c"
+text-halo-color = "#16120e"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#5f7a70"
+[paint."airport"]
+text-color = "#a8956c"
+text-halo-color = "#16120e"
+
+# Orte in Fraktur, Ortsteile gesperrt in Versalien (feste Größen: Fraktur wirkt kleiner)
+[layout."label_other"]
+text-transform = "uppercase"
+text-letter-spacing = 0.25
+[layout."label_village"]
+text-size = ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 22, 17, 28]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+[layout."label_town"]
+text-size = ["interpolate", ["linear"], ["zoom"], 11, 22, 14, 29, 17, 37]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+[layout."label_city"]
+text-size = ["interpolate", ["linear"], ["zoom"], 8, 21, 11, 30, 14, 39, 17, 48]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+
+[patterns]
+fenster = { symbol = "spitzbogen", color = "#d0602a", bg = "#1f1a15" }
+schaedel = { symbol = "schaedel", color = "#5c5040", bg = "#1d1f17" }
+
+# >>> Akzent-Beschriftung
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#d8463a", ["trunk", "primary"], "#c9a96a", "#a8956c"]
+text-halo-color = "#16120e"
+text-halo-width = 1.5
+[paint."highway-name-major"]
+text-color = "#c9a96a"
+# <<< Akzent-Beschriftung
+
+[marker]
+type = "bubble"
+color = "#c9a96a"
+bg = "#16120e"
+fg = "#c9a96a"

@@ -1,0 +1,6 @@
+<!-- Bunter Steinhaufen (Klötzchen): 8 Zweiersteine auf 4×4 Zellen, alle 7 Steinfarben, benachbarte Steine
+     verschieden, auch über den Rand; für die von Planetiler zusammengefassten Häuserblöcke (OSM-ID endet auf 0), die
+     sonst eine Farbe hätten. Bewusst keine Vierersteine (deren Formen gehören zu einem bestimmten Spiel). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<rect x="0" y="0" width="8" height="8" fill="#ffd43b"/><rect x="8" y="0" width="8" height="8" fill="#ff6b6b"/><rect x="16" y="0" width="8" height="8" fill="#f783ac"/><rect x="24" y="0" width="8" height="8" fill="#f783ac"/><rect x="0" y="8" width="8" height="8" fill="#ffd43b"/><rect x="8" y="8" width="8" height="8" fill="#ff6b6b"/><rect x="16" y="8" width="8" height="8" fill="#3bc9db"/><rect x="24" y="8" width="8" height="8" fill="#3bc9db"/><rect x="0" y="16" width="8" height="8" fill="#3bc9db"/><rect x="8" y="16" width="8" height="8" fill="#5c7cfa"/><rect x="16" y="16" width="8" height="8" fill="#ffa94d"/><rect x="24" y="16" width="8" height="8" fill="#ffa94d"/><rect x="0" y="24" width="8" height="8" fill="#3bc9db"/><rect x="8" y="24" width="8" height="8" fill="#5c7cfa"/><rect x="16" y="24" width="8" height="8" fill="#51cf66"/><rect x="24" y="24" width="8" height="8" fill="#51cf66"/>
+</svg>

@@ -1,0 +1,134 @@
+# "Klötzchen Nacht" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): dunkles Gegenstück zu Klötzchen, wie das
+# Spielfeld auf einem dunklen Bildschirm. Gleicher Aufbau (Schatten, Lichtkante, Zellen), kräftigere Steinfarben.
+title = "Klötzchen Nacht"
+category = "nerd"
+mode = "dark"
+family = "Klötzchen"
+order = 92
+font = "Departure Mono"
+preview_font = "Maple Mono"
+site_font = "Departure Mono"
+fonts = ["mono"]
+text_scale = 1.1
+hide = ["poi_r20", "road_oneway*"]
+attribution = "Kartenstil: eigene Gestaltung"
+
+[paint."background"]
+background-color = "#12141f"
+background-pattern = "spielfeld"
+[paint."landuse-*"]
+fill-opacity = 0
+[paint."park"]
+fill-color = "#15261e"
+[paint."landcover-*"]
+fill-color = "#15261e"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#182e22"
+[paint."landuse-cemetery"]
+fill-color = "#15261e"
+fill-opacity = 1
+
+[paint."water*"]
+fill-color = "#10253b"
+line-color = "#235a87"
+
+[paint."building"]
+fill-color = "#05060a"
+[paint."building-top"]
+fill-opacity = 1
+fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, "#ff9f40", 2, "#ffd23f", 3, "#3ddc84", 4, "#2ed3e6", 5, "#5b7cff", "#ff6fae"]
+fill-outline-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, "#ff9f40", 2, "#ffd23f", 3, "#3ddc84", 4, "#2ed3e6", 5, "#5b7cff", "#ff6fae"]
+fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]]
+
+[[layers]]
+like = "building-top"
+after = "building"
+id = "kloetzchen-licht"
+paint = { fill-color = "#ffffff", fill-outline-color = "#ffffff", fill-opacity = 0.55, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]] }
+# Von Planetiler zusammengefasste Blöcke (OSM-ID endet auf 0) hätten eine einzige Farbe: dort ein bunter Steinhaufen
+[[layers]]
+like = "building-top"
+id = "kloetzchen-haufen"
+filter = ["==", ["%", ["id"], 10], 0]
+paint = { fill-pattern = "bunt", fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+[[layers]]
+like = "building-top"
+after = "kloetzchen-haufen"
+id = "kloetzchen-zellen"
+minzoom = 15
+paint = { fill-pattern = "zellen", fill-opacity = 0.3, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+
+[paint."*-minor*"]
+line-color = "#3a4060"
+[paint."*-service-track"]
+line-color = "#2a2f45"
+[paint."*-link"]
+line-color = "#545b7e"
+[paint."*-secondary-tertiary*"]
+line-color = "#545b7e"
+[paint."*-primary*"]
+line-color = "#8a93bd"
+[paint."*-trunk*"]
+line-color = "#8a93bd"
+[paint."*-motorway*"]
+line-color = "#ff5c5c"
+[paint."*-casing"]
+line-color = "#0b0c13"
+[paint."highway-area"]
+fill-color = "#23273a"
+fill-outline-color = "#3a4060"
+[paint."aeroway-*"]
+fill-color = "#1b1e2d"
+line-color = "#1b1e2d"
+[paint."*-path"]
+line-color = "#545b7e"
+[paint."*railway*"]
+line-color = "#6b7399"
+
+[paint."*label*"]
+text-color = "#ffd23f"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."label_*"]
+text-color = "#ffd23f"
+[paint."highway-name-*"]
+text-color = "#c3c8de"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#d9be5a"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#5aa9e0"
+[paint."airport"]
+text-color = "#d9be5a"
+text-halo-color = "#12141f"
+
+[patterns]
+spielfeld = { symbol = "gitter", color = "#252a40", bg = "#12141f" }
+bunt = { symbol = "bunt-nacht", color = "#000000", bg = "none" }
+zellen = { symbol = "zellen", color = "#000000", bg = "none" }
+
+# >>> Akzent-Beschriftung
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#ff5c5c", ["trunk", "primary"], "#2ed3e6", "#8a93bd"]
+text-halo-color = "#12141f"
+text-halo-width = 1.5
+[paint."highway-name-major"]
+text-color = "#2ed3e6"
+# <<< Akzent-Beschriftung
+
+[marker]
+type = "terminal"
+color = "#ffd23f"
+color2 = "#2ed3e6"
+bg = "#12141f"
+fg = "#e6e9f5"

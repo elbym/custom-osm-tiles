@@ -1,0 +1,128 @@
+# "Grimdark Asche" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): helles Gegenstück zu Grimdark, dieselbe Stadt
+# bei Tag unter Ascheregen. Aschgrauer Grund, Häuser Kohle mit dunkelroten Fenstern, Straßen hell mit Kohlekante,
+# Hauptstraßen Messing, Autobahn blutrot; Fraktur-Ortsnamen in Tinte.
+title = "Grimdark Asche"
+category = "nerd"
+mode = "light"
+family = "Grimdark"
+order = 91
+font = "IM Fell English"
+preview_font = "Maple Mono"
+site_font = "IM Fell English"
+fonts = ["serif"]
+text_scale = 1.15
+hide = ["poi_r20", "road_oneway*"]
+attribution = "Kartenstil: eigene Gestaltung"
+
+[paint."background"]
+background-color = "#cdc8bd"
+[paint."landuse-*"]
+fill-color = "#c6c0b4"
+fill-opacity = 1
+[paint."landuse-industrial"]
+fill-color = "#bdb7ab"
+[paint."park"]
+fill-color = "#b3b49f"
+[paint."landcover-*"]
+fill-color = "#b3b49f"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#a5a891"
+[paint."landuse-cemetery"]
+fill-pattern = "schaedel"
+fill-color = "#b3b49f"
+
+[paint."water*"]
+fill-color = "#8e9b96"
+line-color = "#5f6e69"
+
+[paint."building"]
+fill-pattern = "fenster"
+[paint."building-top"]
+fill-opacity = 1
+fill-color = "#4a443d"
+fill-outline-color = "#2a2622"
+fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]]
+
+[paint."*-minor*"]
+line-color = "#e8e3d8"
+[paint."*-service-track"]
+line-color = "#dcd6ca"
+[paint."*-link"]
+line-color = "#c9b48a"
+[paint."*-secondary-tertiary*"]
+line-color = "#c9b48a"
+[paint."*-primary*"]
+line-color = "#9c7c3c"
+[paint."*-trunk*"]
+line-color = "#9c7c3c"
+[paint."*-motorway*"]
+line-color = "#8f1d1d"
+[paint."*-casing"]
+line-color = "#3a3530"
+[paint."highway-area"]
+fill-color = "#dcd6ca"
+fill-outline-color = "#3a3530"
+[paint."aeroway-*"]
+fill-color = "#c1bbaf"
+line-color = "#c1bbaf"
+[paint."*-path"]
+line-color = "#6b5f52"
+[paint."*railway*"]
+line-color = "#2a2622"
+
+[paint."*label*"]
+text-color = "#1d1915"
+text-halo-color = "#d8d3c8"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."highway-name-*"]
+text-color = "#2e2924"
+text-halo-color = "#d8d3c8"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#6e1a17"
+text-halo-color = "#d8d3c8"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#3f4c48"
+[paint."airport"]
+text-color = "#6e1a17"
+text-halo-color = "#d8d3c8"
+
+[layout."label_other"]
+text-transform = "uppercase"
+text-letter-spacing = 0.25
+[layout."label_village"]
+text-size = ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 22, 17, 28]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+[layout."label_town"]
+text-size = ["interpolate", ["linear"], ["zoom"], 11, 22, 14, 29, 17, 37]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+[layout."label_city"]
+text-size = ["interpolate", ["linear"], ["zoom"], 8, 21, 11, 30, 14, 39, 17, 48]
+text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
+
+[patterns]
+fenster = { symbol = "spitzbogen", color = "#7a1f1a", bg = "#2e2a25" }
+schaedel = { symbol = "schaedel", color = "#6b6455", bg = "#b3b49f" }
+
+# >>> Akzent-Beschriftung
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#8f1d1d", ["trunk", "primary"], "#6e5528", "#3a3530"]
+text-halo-color = "#d8d3c8"
+text-halo-width = 1.5
+[paint."highway-name-major"]
+text-color = "#6e5528"
+# <<< Akzent-Beschriftung
+
+[marker]
+type = "bubble"
+color = "#8f1d1d"
+bg = "#e8e3d8"
+fg = "#1d1915"

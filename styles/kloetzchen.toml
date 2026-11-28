@@ -1,0 +1,141 @@
+# "Klötzchen" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): die Stadt als Spielfeld aus Spielsteinen, angelehnt an
+# Fallklötzchen-Spiele allgemein, ohne Namen, Logos oder Originalfarben eines bestimmten Spiels.
+#   - Grund: helles Spielfeld mit feinem Raster (Muster gitter)
+#   - Gebäude als Spielsteine: Farbe nach OSM-ID aus 7 eigenen Farben (Rosa statt Violett), angedeutete Fase:
+#     dunkler Schatten unten rechts (building), Lichtkante oben links (kloetzchen-licht), Zellenraster obenauf (zellen)
+#   - Straßen hell und zurückhaltend, damit die Steine wirken; Autobahn lachsrot
+#   - Departure Mono (Pixelschrift mit Kleinbuchstaben), Terminal-Marker
+title = "Klötzchen"
+category = "nerd"
+mode = "light"
+family = "Klötzchen"
+order = 92
+font = "Departure Mono"
+preview_font = "Maple Mono"
+site_font = "Departure Mono"
+fonts = ["mono"]
+text_scale = 1.1
+hide = ["poi_r20", "road_oneway*"]
+attribution = "Kartenstil: eigene Gestaltung"
+
+[paint."background"]
+background-color = "#eceef4"
+background-pattern = "spielfeld"
+[paint."landuse-*"]
+fill-opacity = 0          # Raster bleibt sichtbar
+[paint."park"]
+fill-color = "#cdeed8"
+[paint."landcover-*"]
+fill-color = "#cdeed8"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#b5e5c4"
+[paint."landuse-cemetery"]
+fill-color = "#cdeed8"
+fill-opacity = 1
+
+[paint."water*"]
+fill-color = "#9ed2f5"
+line-color = "#5aa9e0"
+
+# Spielsteine: Schatten (Grundriss), darüber Lichtkante 3 px und Dach 2 px nach oben links versetzt (ab Leaflet z17)
+[paint."building"]
+fill-color = "#353a52"
+[paint."building-top"]
+fill-opacity = 1
+fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff6b6b", 1, "#ffa94d", 2, "#ffd43b", 3, "#51cf66", 4, "#3bc9db", 5, "#5c7cfa", "#f783ac"]
+fill-outline-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff6b6b", 1, "#ffa94d", 2, "#ffd43b", 3, "#51cf66", 4, "#3bc9db", 5, "#5c7cfa", "#f783ac"]
+fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]]
+
+[[layers]]
+like = "building-top"
+after = "building"
+id = "kloetzchen-licht"
+paint = { fill-color = "#ffffff", fill-outline-color = "#ffffff", fill-opacity = 0.9, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]] }
+# Von Planetiler zusammengefasste Blöcke (OSM-ID endet auf 0) hätten eine einzige Farbe: dort ein bunter Steinhaufen
+[[layers]]
+like = "building-top"
+id = "kloetzchen-haufen"
+filter = ["==", ["%", ["id"], 10], 0]
+paint = { fill-pattern = "bunt", fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+[[layers]]
+like = "building-top"
+after = "kloetzchen-haufen"
+id = "kloetzchen-zellen"
+minzoom = 15
+paint = { fill-pattern = "zellen", fill-opacity = 0.35, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+
+# Straßen hell mit dunkler Kante
+[paint."*-minor*"]
+line-color = "#ffffff"
+[paint."*-service-track"]
+line-color = "#f6f7fb"
+[paint."*-link"]
+line-color = "#fff3bf"
+[paint."*-secondary-tertiary*"]
+line-color = "#fff3bf"
+[paint."*-primary*"]
+line-color = "#ffd8a8"
+[paint."*-trunk*"]
+line-color = "#ffd8a8"
+[paint."*-motorway*"]
+line-color = "#ffa8a8"
+[paint."*-casing"]
+line-color = "#9aa1bd"
+[paint."highway-area"]
+fill-color = "#f6f7fb"
+fill-outline-color = "#9aa1bd"
+[paint."aeroway-*"]
+fill-color = "#e2e5ee"
+line-color = "#e2e5ee"
+[paint."*-path"]
+line-color = "#7c84a6"
+[paint."*railway*"]
+line-color = "#4a5070"
+
+# Beschriftung in der Markerfarbe (Nerd-Regel), harter heller Rand
+[paint."*label*"]
+text-color = "#353a52"
+text-halo-color = "#ffffff"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."highway-name-*"]
+text-color = "#4a5070"
+text-halo-color = "#ffffff"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#4a5070"
+text-halo-color = "#ffffff"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#2f6fa3"
+[paint."airport"]
+text-color = "#4a5070"
+text-halo-color = "#ffffff"
+
+[patterns]
+spielfeld = { symbol = "gitter", color = "#cfd4e3", bg = "#eceef4" }
+bunt = { symbol = "bunt-hell", color = "#000000", bg = "none" }
+zellen = { symbol = "zellen", color = "#000000", bg = "none" }
+
+# >>> Akzent-Beschriftung
+# Straßennummern ohne weißes Schild, in Steinfarben: Autobahn Rot, Bundes-/Hauptstraße Blau, sonst Graublau
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#d63c3c", ["trunk", "primary"], "#3b5bdb", "#4a5070"]
+text-halo-color = "#ffffff"
+text-halo-width = 1.5
+[paint."highway-name-major"]
+text-color = "#3b5bdb"
+# <<< Akzent-Beschriftung
+
+[marker]
+type = "terminal"
+color = "#353a52"
+color2 = "#ff6b6b"
+bg = "#ffffff"
+fg = "#353a52"
