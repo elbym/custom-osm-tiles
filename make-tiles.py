@@ -237,6 +237,8 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
         add_layer(s, dict(spec))
     if t.get("floodlights") and figs_at:
         floodlights(s, figs_at[1], figs_at[0], **t["floodlights"])
+    if t.get("candles") and figs_at:
+        candles(s, figs_at[1], figs_at[0], **t["candles"])
     if fspec and figs_at:
         figures(s, figs_at[1], figs_at[0], fspec["names"], fspec.get("places"), fspec.get("density", 0.45),
                 fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"))
@@ -720,6 +722,25 @@ def floodlights(s, bounds, mb, color="#eaffef", opacity=0.4, mast="#ffffff", cla
         {"id": "flutlicht-mast", "type": "circle", "source": "floodlights", "minzoom": 14, "filter": ["==", ["get", "k"], "mast"],
          "paint": {"circle-color": mast, "circle-blur": 0.3,
                    "circle-radius": ["interpolate", ["exponential", 1.5], ["zoom"], 14, 0.8, 17, 2]}}]
+
+
+def candles(s, bounds, mb, image="kerzen", classes=("place_of_worship", "memorial", "monument", "wayside_shrine"),
+            glow="#ff8a2a", opacity=0.85):
+    """Kerzen (candles im Stil, Grimdark, Nutzerwunsch 2026-11-28): neben jedem POI der classes (OMT-Klasse oder
+    Unterklasse, aus den z14-mbtiles wie die Figuren) eine Kerzengruppe (Musterbild image aus [patterns]) mit weichem
+    Lichtschein darunter. Neben dem POI (fig_beside()), damit sein Symbol frei bleibt."""
+    feats = [{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [round(c, 6) for c in
+              fig_beside(mb, lon, lat, int(hashlib.sha256(f"{lon} {lat}".encode()).digest()[0]))]}}
+             for ctx, lon, lat in fig_pois(mb, bounds) if set(classes) & set(ctx)]
+    s["sources"]["candles"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": feats}}
+    first_symbol = next(k for k, l in enumerate(s["layers"]) if l["type"] == "symbol")
+    s["layers"][first_symbol:first_symbol] = [
+        {"id": "kerzen-schein", "type": "circle", "source": "candles", "minzoom": 13,
+         "paint": {"circle-color": glow, "circle-opacity": opacity, "circle-blur": 1, "circle-translate": [0, -6],
+                   "circle-radius": ["interpolate", ["exponential", 1.5], ["zoom"], 13, 8, 15, 26, 17, 52]}},
+        {"id": "kerzen", "type": "symbol", "source": "candles", "minzoom": 14,
+         "layout": {"icon-image": image, "icon-anchor": "bottom", "icon-allow-overlap": True, "icon-ignore-placement": True,
+                    "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.3, 17, 1.7]}}]
 
 
 def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None):

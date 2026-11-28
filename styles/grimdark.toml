@@ -18,6 +18,8 @@ text_scale = 1.15
 hide = ["poi_r20", "road_oneway*"]
 attribution = "Kartenstil: eigene Gestaltung"
 stains = { blend = "dunst", color = "#7a8b97", strength = 0.5, threshold = 0.4, edge = 3, stretch = 3 }   # Rauchschwaden, in die Kacheln eingebacken
+# Kerzengruppen mit Lichtschein neben Kirchen, Denkmälern und Bildstöcken (candles(), Nutzerwunsch 2026-11-28)
+candles = { image = "kerzen", glow = "#ff8a2a", opacity = 0.85 }
 
 [paint."background"]
 background-color = "#0d1216"
@@ -112,16 +114,22 @@ text-color = "#e8955a"
 text-halo-color = "#0d1216"
 
 # Orte in Fraktur, Ortsteile gesperrt in Versalien (feste Größen: Fraktur wirkt kleiner)
+# Ortsnamen gerahmt wie Zeilen auf den Bildschirmen der Vorlage (Nutzerwunsch 2026-11-28): "++ Bielefeld ++",
+# Ortsteile "// MITTE //"; nur die Syntax, Farbe und Schrift bleiben die der Karte (kein Grün, das bleibt im Marker)
 [layout."label_other"]
+text-field = ["concat", "// ", ["coalesce", ["get", "name:de"], ["get", "name"]], " //"]
 text-transform = "uppercase"
 text-letter-spacing = 0.25
 [layout."label_village"]
+text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 17, 14, 22, 17, 28]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 [layout."label_town"]
+text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 22, 14, 29, 17, 37]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 [layout."label_city"]
+text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 8, 21, 11, 30, 14, 39, 17, 48]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 
@@ -179,6 +187,7 @@ drips = 8
 drip_amt = 0.65
 
 [patterns]
+kerzen = { symbol = "kerzen", color = "#ff9a2a", bg = "none", fill = "#d9cdb0" }
 warnstreifen = { symbol = "warnstreifen", color = "#40241e", bg = "#141a1f", fill = "#e8dfc8" }
 fenster = { symbol = "spitzbogen", color = "#ff7a1a", bg = "#141c22" }
 schaedel = { symbol = "schaedel", color = "#4a5a64", bg = "#111a18" }
@@ -195,8 +204,13 @@ text-halo-width = 1.5
 text-color = "#ff9a4a"
 # <<< Akzent-Beschriftung
 
+# Marker als Bildschirm im Stahlgehäuse (look cogitator, CSS in template.html/src/streifen.css): das einzige Grün
+# des Stils, auch im hellen Partner (der Bildschirm ist ein Gegenstand, kein Kartenmodus)
 [marker]
 type = "bubble"
+look = "cogitator"
+font = "Departure Mono"
 color = "#ff7a1a"
-bg = "#0d1216"
-fg = "#d9e2e8"
+color2 = "#2c6a1a"
+bg = "#06120a"
+fg = "#a6ff70"

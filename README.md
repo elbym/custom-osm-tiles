@@ -418,6 +418,10 @@ Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Ortsnamen in Fraktur. Bi
 - **Grimdark Asche** (hell): dieselbe Stadt bei kaltem, nebligem Tageslicht.
 - Rauchschwaden werden in die Kacheln eingerechnet (`stains` mit `blend = "dunst"`). Größere Straßen haben einen Glutschein und Funkenspuren.
 - Bemalung wie bei einer Miniatur (`[mini]` im Stil): Zenitlicht (Slapchop) und dunkle Säume (Wash), Metall-Drybrush und Kantenlicht zur Lichtseite, abgeplatzte Farbe (Chipping), Kratzer, Rost und Rostlaufspuren. Licht von oben links, alles nahtlos über Kachelgrenzen. Jede Technik hat im Block `[mini]` eine eigene Stärke.
+- Elemente aus der Bildschirm- und Deko-Gestaltung der Vorlage, ohne an Phosphor zu erinnern: Bei Phosphor ist die ganze Karte ein Bildschirm, bei Grimdark ist der Bildschirm ein Gegenstand in der Welt.
+  - Ortsnamen gerahmt wie Zeilen auf den Bildschirmen: `++ Bielefeld ++`, Ortsteile `// MITTE //`, in Schrift und Farbe der Karte.
+  - Marker als grüner Bildschirm in einem Stahlgehäuse mit abgeschrägten Ecken und Schädel obenauf (`look = "cogitator"`). Das ist das einzige Grün im Stil.
+  - Kerzengruppen mit warmem Lichtschein neben Kirchen, Denkmälern und Bildstöcken (`candles` im Stil).
 - Renderzeit: 97 s für 198 Retina-Kacheln auf Zoom 16.
 
 ### Eigenen Stil schreiben
