@@ -1507,6 +1507,61 @@ def mini_tile(tiles, base, z, x, y, sfx, cfg):
     return buf.getvalue()
 
 
+def brick_split(style):
+    """bricks im Stil (Klötzchen, Nutzerwunsch 2026-11-28): Karte ohne Gebäude und ein Gebäude-Durchgang für
+    brick_paint(): Grundriss ohne Kantenglättung auf Schwarz, R = 32 × (1 + OSM-ID/10 mod 7) = Steinfarbe, R = 255 für
+    von Planetiler zusammengefasste Blöcke (ID endet auf 0, sonst ein einfarbiger Riesenblock)."""
+    m, b = json.loads(json.dumps(style)), json.loads(json.dumps(style))
+    for l in m["layers"]:
+        if l.get("source-layer") == "building":
+            l.setdefault("layout", {})["visibility"] = "none"
+    r = ["case", ["==", ["%", ["id"], 10], 0], 255, ["*", 32, ["+", 1, ["%", ["floor", ["/", ["id"], 10]], 7]]]]
+    for l in b["layers"]:
+        if l["type"] == "background":
+            l["paint"] = {"background-color": "#000000"}
+        elif l["id"] == "building":
+            l["paint"] = {"fill-color": ["rgb", r, 0, 0], "fill-antialias": False}
+        else:
+            l.setdefault("layout", {})["visibility"] = "none"
+    return m, b
+
+
+def brick_paint(img, ox, oy, k, cfg, z=16):
+    """Gebäude aus ganzen Spielsteinen (bricks im Stil, wie die Rasterpunkte bei CMYK): weltfestes Raster aus cell
+    Weltpixeln; eine Zelle wird ein Stein, wenn Gebäude sie zu mindestens cover bedecken, in der häufigsten Steinfarbe
+    darin (zusammengefasste Blöcke: Zufallsfarbe je Zweierstein, Zeilen versetzt). Je Stein Lichtkante oben/links,
+    Schattenkante unten/rechts (bevel Weltpixel), darunter ein Schlagschatten nach unten rechts (drop). Rückgabe RGBA."""
+    import numpy as np
+    hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    pal = np.array([hexc(c) for c in cfg["colors"]])
+    h, w, _ = img.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    gx, gy = (ox + (xx + .5) / k) / cfg.get("cell", 8), (oy + (yy + .5) / k) / cfg.get("cell", 8)
+    cx, cy = np.floor(gx).astype(np.int64), np.floor(gy).astype(np.int64)
+    lx, ly = cx - cx.min(), cy - cy.min()
+    nx = lx.max() + 1
+    cid = ly * nx + lx
+    n = cid.max() + 1
+    cls = np.clip(np.round(img[..., 0] * 255 / 32), 0, 8).astype(np.int64)   # 0 nichts, 1–7 Farbe, 8 Haufen
+    cnt = np.bincount((cid * 9 + cls).ravel(), minlength=n * 9).reshape(n, 9)
+    brick = 1 - cnt[:, 0] / cnt.sum(1) >= cfg.get("cover", .5)
+    ci = cnt[:, 1:].argmax(1)                                                 # 0–6 Farbe, 7 Haufen
+    ccx, ccy = np.arange(n) % nx + cx.min(), np.arange(n) // nx + cy.min()
+    rnd = (ihash((ccx + ccy % 2) // 2, ccy, 401) * len(pal)).astype(np.int64) % len(pal)
+    ci = np.where(ci == 7, rnd, ci % len(pal))
+    bm, col = brick[cid], pal[ci[cid]]
+    fx, fy, e = gx - cx, gy - cy, cfg.get("bevel", 1) / cfg.get("cell", 8)
+    lite, dark = (fx < e) | (fy < e), (fx > 1 - e) | (fy > 1 - e)
+    col = np.where(dark[..., None], col * (1 - cfg.get("dark", .35)), col)
+    col = np.where((lite & ~dark)[..., None], col + (1 - col) * cfg.get("light", .5), col)
+    d = max(1, round(cfg.get("drop", 2) * k))
+    sh = np.roll(np.roll(bm, d, 0), d, 1) & ~bm
+    out = np.zeros((h, w, 4))
+    out[..., :3] = np.where(bm[..., None], col, hexc(cfg.get("shadow", "#000000")))
+    out[..., 3] = np.where(bm, 1, sh * cfg.get("shadow_amt", .6))
+    return out
+
+
 def pixel_holo(holo, fl, line):
     """holo-Einstellungen für 8 Bit: das Licht entsteht fl-mal gröber (Vorfahrkachel eine Stufe feiner als die Karte),
     also Weltpixel-Werte ÷ fl (Meter-Werte bleiben, mpp kommt aus z). Vereinfacht, weil dünne Kanten und Rauschen in
@@ -2270,10 +2325,13 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     mini = None if a.pixel else meta.get("mini")  # Miniatur-Bemalung (Grimdark): Gebäudemasken als eigener Durchgang
     if mini:
         mbld = mini_split(style)
+    bricks = None if a.pixel else meta.get("bricks")  # Klötzchen: Gebäude aus ganzen Steinen (brick_paint())
+    if bricks:
+        style, kbld = brick_split(style)
     # Beschriftung scharf obenauf, außer bei glitch: dort trifft der Fehler auch die Schrift (Nutzerwunsch 2026-11-27)
-    crisp = holo or mini or (wc and wc[0] is not glitch)
+    crisp = holo or mini or bricks or (wc and wc[0] is not glitch)
     if a.pixel or crisp:  # Beschriftung getrennt rendern, dither_tiles()/over() backt sie ein
-        style, labels = split_labels(style, shift=bool(a.pixel) or not (wc or holo or mini))  # 8-Bit: eine Stufe feiner
+        style, labels = split_labels(style, shift=bool(a.pixel) or not (wc or holo or mini or bricks))  # 8-Bit: eine Stufe feiner
     stains = meta.get("stains")  # Versuch: Flecken eingebacken
     colors = a.colors or meta.get("colors", 32)  # colors im Stil: weiche Verläufe (Lichthöfe) brauchen mehr als 32
     crops = []   # --pixel: (Kachel, URL der Beschriftungs-Vorfahrkachel ohne Basis, f, qx, qy)
@@ -2305,7 +2363,7 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                 f.write_bytes(lowres(parent(f"{base}/{z - n}/{x >> n}/{y >> n}@{PIXEL_SS}x.png"),
                                      a.pixel, x % a.pixel, y % a.pixel))
                 return f
-            elif wc or holo or mini:  # Gebäude, Bemalung, Beschriftung und pngquant erst in weiteren Durchgängen
+            elif wc or holo or mini or bricks:  # Gebäude, Bemalung, Beschriftung und pngquant erst in weiteren Durchgängen
                 if ext != "png":
                     sys.exit("watercolor/halftone/glitch/holo nur mit PNG")
                 data = wc_tile(base, z, x, y, sfx, wc) if wc else fetch(f"{base}/{z}/{x}/{y}{sfx}.png")
@@ -2389,6 +2447,12 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                 list(progress(pool.map(mini_one, written), len(written), f"{tag} Bemalung"))
         for f in written:
             (f.parent / f"{f.stem}.mini.png").replace(f)
+    if bricks:  # Steine über die Karte, Beschriftung danach
+        parent.cache_clear()
+        with tileserver(kbld, out.name + "-steine", mb) as base:
+            with ThreadPoolExecutor(POST_WORKERS) as pool:
+                list(progress(pool.map(lambda f: f.write_bytes(over(f.read_bytes(), wc_tile(
+                    base, *zxy(f), (brick_paint, bricks)))), written), len(written), f"{tag} Steine"))
     if crisp and not a.pixel:  # 8-Bit: Beschriftung hat dither_tiles() schon eingebacken
         parent.cache_clear()
         with tileserver(labels, out.name + "-labels", mb) as base:

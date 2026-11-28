@@ -2,7 +2,7 @@
 # Fallklötzchen-Spiele allgemein, ohne Namen, Logos oder Originalfarben eines bestimmten Spiels.
 #   - Grund: helles Spielfeld mit feinem Raster (Muster gitter)
 #   - Gebäude als Spielsteine: Farbe nach OSM-ID aus 7 eigenen Farben (Rosa statt Violett), angedeutete Fase:
-#     dunkler Schatten unten rechts (building), Lichtkante oben links (kloetzchen-licht), Zellenraster obenauf (zellen)
+#     Lichtkante oben links, Schattenkante unten rechts, Schlagschatten; ganze Steine im Raster ([bricks])
 #   - Straßen hell und zurückhaltend, damit die Steine wirken; Autobahn lachsrot
 #   - Departure Mono (Pixelschrift mit Kleinbuchstaben), Terminal-Marker
 title = "Klötzchen"
@@ -47,23 +47,19 @@ fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff6b6b", 1, 
 fill-outline-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff6b6b", 1, "#ffa94d", 2, "#ffd43b", 3, "#51cf66", 4, "#3bc9db", 5, "#5c7cfa", "#f783ac"]
 fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]]
 
-[[layers]]
-like = "building-top"
-after = "building"
-id = "kloetzchen-licht"
-paint = { fill-color = "#ffffff", fill-outline-color = "#ffffff", fill-opacity = 0.9, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]] }
-# Von Planetiler zusammengefasste Blöcke (OSM-ID endet auf 0) hätten eine einzige Farbe: dort ein bunter Steinhaufen
-[[layers]]
-like = "building-top"
-id = "kloetzchen-haufen"
-filter = ["==", ["%", ["id"], 10], 0]
-paint = { fill-pattern = "bunt", fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
-[[layers]]
-like = "building-top"
-after = "kloetzchen-haufen"
-id = "kloetzchen-zellen"
-minzoom = 15
-paint = { fill-pattern = "zellen", fill-opacity = 0.35, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+# Gebäude aus ganzen Steinen (brick_paint(), Nutzerwunsch 2026-11-28, wie die Punkte bei CMYK): weltfestes Raster aus
+# 8-px-Zellen, eine Zelle ist ganz Stein oder leer, Farbe nach OSM-ID, zusammengefasste Blöcke bunt in Zweiersteinen.
+# Die building-Farben oben gelten nur noch ohne Steine (8 Bit, README-Vorschau).
+[bricks]
+colors = ["#ff6b6b", "#ffa94d", "#ffd43b", "#51cf66", "#3bc9db", "#5c7cfa", "#f783ac"]
+cell = 8
+cover = 0.5
+bevel = 1
+light = 0.5
+dark = 0.35
+drop = 2
+shadow = "#353a52"
+shadow_amt = 0.6
 
 # Straßen hell mit dunkler Kante
 [paint."*-minor*"]
@@ -117,8 +113,6 @@ text-halo-color = "#ffffff"
 
 [patterns]
 spielfeld = { symbol = "gitter", color = "#cfd4e3", bg = "#eceef4" }
-bunt = { symbol = "bunt-hell", color = "#000000", bg = "none" }
-zellen = { symbol = "zellen", color = "#000000", bg = "none" }
 
 # >>> Akzent-Beschriftung
 # Straßennummern ohne weißes Schild, in Steinfarben: Autobahn Rot, Bundes-/Hauptstraße Blau, sonst Graublau

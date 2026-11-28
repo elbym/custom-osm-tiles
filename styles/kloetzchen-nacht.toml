@@ -41,23 +41,19 @@ fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, 
 fill-outline-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, "#ff9f40", 2, "#ffd23f", 3, "#3ddc84", 4, "#2ed3e6", 5, "#5b7cff", "#ff6fae"]
 fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]]
 
-[[layers]]
-like = "building-top"
-after = "building"
-id = "kloetzchen-licht"
-paint = { fill-color = "#ffffff", fill-outline-color = "#ffffff", fill-opacity = 0.55, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]] }
-# Von Planetiler zusammengefasste Blöcke (OSM-ID endet auf 0) hätten eine einzige Farbe: dort ein bunter Steinhaufen
-[[layers]]
-like = "building-top"
-id = "kloetzchen-haufen"
-filter = ["==", ["%", ["id"], 10], 0]
-paint = { fill-pattern = "bunt", fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
-[[layers]]
-like = "building-top"
-after = "kloetzchen-haufen"
-id = "kloetzchen-zellen"
-minzoom = 15
-paint = { fill-pattern = "zellen", fill-opacity = 0.3, fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]] }
+# Gebäude aus ganzen Steinen (brick_paint(), Nutzerwunsch 2026-11-28, wie die Punkte bei CMYK): weltfestes Raster aus
+# 8-px-Zellen, eine Zelle ist ganz Stein oder leer, Farbe nach OSM-ID, zusammengefasste Blöcke bunt in Zweiersteinen.
+# Die building-Farben oben gelten nur noch ohne Steine (8 Bit, README-Vorschau).
+[bricks]
+colors = ["#ff5c5c", "#ff9f40", "#ffd23f", "#3ddc84", "#2ed3e6", "#5b7cff", "#ff6fae"]
+cell = 8
+cover = 0.5
+bevel = 1
+light = 0.35
+dark = 0.35
+drop = 2
+shadow = "#05060a"
+shadow_amt = 0.8
 
 [paint."*-minor*"]
 line-color = "#3a4060"
@@ -111,8 +107,6 @@ text-halo-color = "#12141f"
 
 [patterns]
 spielfeld = { symbol = "gitter", color = "#252a40", bg = "#12141f" }
-bunt = { symbol = "bunt-nacht", color = "#000000", bg = "none" }
-zellen = { symbol = "zellen", color = "#000000", bg = "none" }
 
 # >>> Akzent-Beschriftung
 [layout."*shield*"]

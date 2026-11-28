@@ -406,9 +406,9 @@ Eigener Entwurf (Familie Glitch), Schrift Fira Code. Die Fehler werden als Pixel
 
 Eigener Entwurf, Arbeitstitel, Schrift Departure Mono. Die allgemeine Idee von Fallklötzchen-Spielen, ohne Namen, Originalfarben oder die Steinformen eines bestimmten Spiels.
 
-- Spielfeld mit feinem Raster, Gebäude als Spielsteine in sieben eigenen Farben (nach OSM-ID), mit Lichtkante, Schatten und Zellenraster.
+- Spielfeld mit feinem Raster. Gebäude bestehen aus ganzen Spielsteinen in einem festen Raster (wie die Rasterpunkte bei CMYK): Eine Zelle ist entweder ein ganzer Stein oder leer, kein Gebäuderand schneidet einen Stein ab. Sieben eigene Farben nach OSM-ID, jeder Stein mit Lichtkante, Schattenkante und Schlagschatten.
 - Planetiler fasst in der Altstadt viele Häuser zu einem Objekt zusammen (ID endet auf 0). Diese Blöcke werden als bunter Haufen aus Zweiersteinen gezeichnet, sonst wären sie einfarbig.
-- Renderzeit: 26 s für 198 Retina-Kacheln auf Zoom 16 (viele Muster- und Zusatzebenen).
+- Renderzeit: 41 s für 198 Retina-Kacheln auf Zoom 16 (eigener Durchgang für die Steine).
 
 #### Grimdark Asche / Grimdark
 
