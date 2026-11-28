@@ -1124,7 +1124,8 @@ def vnoise(u, v, seed):
 def stain_png(data, x, y, cfg):
     """Altersflecken in die Kachel einbacken (stains im Stil, Versuch): Wertrauschen in globalen Pixelkoordinaten der
     Zoomstufe, daher nahtlos über Kachelgrenzen; je Zoomstufe gleich groß auf dem Bildschirm (andere Stufe = anderes
-    Blatt). Fleckenfarbe multipliziert (blend = "patina": Grünspan-Kruste), Stärke cfg["strength"]; danach wie immer pngquant."""
+    Blatt). Fleckenfarbe multipliziert (blend = "patina": Grünspan-Kruste, "aurora": Nordlicht, "dunst": Rauchschwaden),
+    Stärke cfg["strength"]; danach wie immer pngquant."""
     import numpy as np
     from PIL import Image
     im = Image.open(io.BytesIO(data)).convert("RGB")
@@ -1139,7 +1140,7 @@ def stain_png(data, x, y, cfg):
             cell *= cfg.get("scale", 1)
             n, tot, amp = n + amp * noise(u / cell, v / cell, round(cell)), tot + amp, amp * .5
         return n / tot
-    n, tot = fbm(gx, gy), 1
+    n, tot = fbm(gx / cfg.get("stretch", 1), gy), 1   # stretch > 1: Flecken waagerecht gezogen (Rauchschwaden)
     a = np.clip((n / tot - cfg.get("threshold", .55)) * cfg.get("edge", 4), 0, 1)[..., None] * cfg.get("strength", .35)  # edge: Randschärfe
     col = np.array([int(cfg.get("color", "#8c642d")[i:i + 2], 16) for i in (1, 3, 5)]) / 255
     if cfg.get("blend") == "patina":  # Grünspan (Kupferplatte, nach Fotos oxidierter Kupferplatten): körnige Kruste in hellem
@@ -1183,6 +1184,9 @@ def stain_png(data, x, y, cfg):
         light = hexc(cfg.get("color", "#4af0a0")) * t + hexc(cfg.get("color2", "#a070f0")) * (1 - t)
         px = np.asarray(im, float)
         out = np.clip(255 - (255 - px) * (1 - a * light / 255), 0, 255)
+    elif cfg.get("blend") == "dunst":  # Rauch und Dunst (Grimdark, Nutzerwunsch 2026-11-28): waagerecht gezogene Schwaden in
+        # color deckend über die Karte gemischt (hellt dunklen Grund auf, trübt hellen)
+        out = np.asarray(im, float) * (1 - a) + col * 255 * a
     else:
         out = np.asarray(im, float) * (1 - a * (1 - col))
     buf = io.BytesIO()

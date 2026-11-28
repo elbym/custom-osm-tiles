@@ -1,6 +1,6 @@
-# "Grimdark Asche" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): helles Gegenstück zu Grimdark, dieselbe Stadt
-# bei Tag unter Ascheregen. Aschgrauer Grund, Häuser Kohle mit dunkelroten Fenstern, Straßen hell mit Kohlekante,
-# Hauptstraßen Messing, Autobahn blutrot; Fraktur-Ortsnamen in Tinte.
+# "Grimdark Asche" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-28): helles Gegenstück zu Grimdark, dieselbe Stadt bei
+# kaltem, nebligem Tageslicht. Blaugrauer Grund, Häuser Gunmetal mit gedämpft orangen Fenstern, Straßen hell mit
+# dunkler Stahlkante, Hauptstraßen orange, Autobahn rotorange; Fraktur-Ortsnamen in Tinte.
 title = "Grimdark Asche"
 category = "nerd"
 mode = "light"
@@ -13,84 +13,85 @@ fonts = ["serif"]
 text_scale = 1.15
 hide = ["poi_r20", "road_oneway*"]
 attribution = "Kartenstil: eigene Gestaltung"
+stains = { blend = "dunst", color = "#e6eaec", strength = 0.45, threshold = 0.4, edge = 3, stretch = 3 }   # Nebel- und Rauchschwaden, eingebacken
 
 [paint."background"]
-background-color = "#cdc8bd"
+background-color = "#b9c2c7"
 [paint."landuse-*"]
-fill-color = "#c6c0b4"
+fill-color = "#b1bac0"
 fill-opacity = 1
 [paint."landuse-industrial"]
-fill-color = "#bdb7ab"
+fill-color = "#a9b2b8"
 [paint."park"]
-fill-color = "#b3b49f"
+fill-color = "#a3ada8"
 [paint."landcover-*"]
-fill-color = "#b3b49f"
+fill-color = "#a3ada8"
 fill-opacity = 1
 [paint."landcover-wood"]
-fill-color = "#a5a891"
+fill-color = "#97a29d"
 [paint."landuse-cemetery"]
 fill-pattern = "schaedel"
-fill-color = "#b3b49f"
+fill-color = "#a3ada8"
 
 [paint."water*"]
-fill-color = "#8e9b96"
-line-color = "#5f6e69"
+fill-color = "#7d8b93"
+line-color = "#55636b"
 
 [paint."building"]
 fill-pattern = "fenster"
 [paint."building-top"]
 fill-opacity = 1
-fill-color = "#4a443d"
-fill-outline-color = "#2a2622"
+fill-color = "#3b4750"
+fill-outline-color = "#27313a"
 fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-3, -3]]]
 
 [paint."*-minor*"]
-line-color = "#e8e3d8"
+line-color = "#dde3e6"
 [paint."*-service-track"]
-line-color = "#dcd6ca"
+line-color = "#cfd6da"
 [paint."*-link"]
-line-color = "#c9b48a"
+line-color = "#9fb0bb"
 [paint."*-secondary-tertiary*"]
-line-color = "#c9b48a"
+line-color = "#9fb0bb"
 [paint."*-primary*"]
-line-color = "#9c7c3c"
+line-color = "#c86a24"
 [paint."*-trunk*"]
-line-color = "#9c7c3c"
+line-color = "#c86a24"
 [paint."*-motorway*"]
-line-color = "#8f1d1d"
+line-color = "#a8301c"
 [paint."*-casing"]
-line-color = "#3a3530"
+line-color = "#2a333a"
 [paint."highway-area"]
-fill-color = "#dcd6ca"
-fill-outline-color = "#3a3530"
+fill-color = "#cfd6da"
+fill-outline-color = "#2a333a"
 [paint."aeroway-*"]
-fill-color = "#c1bbaf"
-line-color = "#c1bbaf"
+fill-color = "#adb6bc"
+line-color = "#adb6bc"
 [paint."*-path"]
-line-color = "#6b5f52"
+line-color = "#55636b"
 [paint."*railway*"]
-line-color = "#2a2622"
+line-color = "#27313a"
 
 [paint."*label*"]
-text-color = "#1d1915"
-text-halo-color = "#d8d3c8"
+text-color = "#141b20"
+text-halo-color = "#cdd4d8"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."highway-name-*"]
-text-color = "#2e2924"
-text-halo-color = "#d8d3c8"
+text-color = "#232c33"
+text-halo-color = "#cdd4d8"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."poi_*"]
-text-color = "#6e1a17"
-text-halo-color = "#d8d3c8"
+text-color = "#8a3a14"
+text-halo-color = "#cdd4d8"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."water*label"]
-text-color = "#3f4c48"
+text-color = "#3a4a54"
 [paint."airport"]
-text-color = "#6e1a17"
-text-halo-color = "#d8d3c8"
+text-color = "#8a3a14"
+text-halo-color = "#cdd4d8"
 
 [layout."label_other"]
 text-transform = "uppercase"
@@ -105,24 +106,54 @@ text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 text-size = ["interpolate", ["linear"], ["zoom"], 8, 21, 11, 30, 14, 39, 17, 48]
 text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 
+# Glut und Funken an Fern-, Haupt-, Sekundär- und Tertiärstraßen (die Ringe der Bielefelder Innenstadt sind tertiary) (Nutzerwunsch 2026-11-28): breiter, ganz weicher Glutschein über den Häusern
+# (unter den Fahrbahnen), darüber je Seite eine Spur glühender Punkte mit verschiedenem Abstand, damit sie unregelmäßig wirkt
+[[layers]]
+after = "highway-motorway-casing"
+id = "glut"
+source-layer = "transportation"
+type = "line"
+filter = ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false]
+minzoom = 12
+layout = { line-cap = "round", line-join = "round" }
+paint = { line-color = "#e0601a", line-opacity = 0.14, line-blur = ["interpolate", ["linear"], ["zoom"], 12, 4, 16, 14], line-width = ["interpolate", ["linear"], ["zoom"], 12, 8, 16, 28] }
+[[layers]]
+after = "bridge-motorway"
+id = "funken"
+source-layer = "transportation"
+type = "line"
+filter = ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false]
+minzoom = 14
+layout = { line-cap = "round" }
+paint = { line-color = "#d9641c", line-blur = 0.8, line-width = 2.4, line-offset = 7, line-dasharray = [0, 5.3] }
+[[layers]]
+after = "funken"
+id = "funken-2"
+source-layer = "transportation"
+type = "line"
+filter = ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary"], true, false]
+minzoom = 14
+layout = { line-cap = "round" }
+paint = { line-color = "#b4401a", line-blur = 0.8, line-width = 1.8, line-offset = -8, line-dasharray = [0, 8.7] }
+
 [patterns]
-fenster = { symbol = "spitzbogen", color = "#7a1f1a", bg = "#2e2a25" }
-schaedel = { symbol = "schaedel", color = "#6b6455", bg = "#b3b49f" }
+fenster = { symbol = "spitzbogen", color = "#b4501c", bg = "#27313a" }
+schaedel = { symbol = "schaedel", color = "#5d6a70", bg = "#a3ada8" }
 
 # >>> Akzent-Beschriftung
 [layout."*shield*"]
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#8f1d1d", ["trunk", "primary"], "#6e5528", "#3a3530"]
-text-halo-color = "#d8d3c8"
+text-color = ["match", ["get", "class"], "motorway", "#a8301c", ["trunk", "primary"], "#8a4a14", "#2a333a"]
+text-halo-color = "#cdd4d8"
 text-halo-width = 1.5
 [paint."highway-name-major"]
-text-color = "#6e5528"
+text-color = "#8a4a14"
 # <<< Akzent-Beschriftung
 
 [marker]
 type = "bubble"
-color = "#8f1d1d"
-bg = "#e8e3d8"
-fg = "#1d1915"
+color = "#c86a24"
+bg = "#dde3e6"
+fg = "#141b20"
