@@ -47,6 +47,8 @@ fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 
 [bricks]
 colors = ["#ff5c5c", "#ff9f40", "#ffd23f", "#3ddc84", "#2ed3e6", "#5b7cff", "#ff6fae"]
 cell = 8
+full = 16        # unter dieser Zoomstufe halbe Steine je Stufe (z15: 4 px), sonst verschwinden kleine Häuser
+cell_min = 4
 cover = 0.5
 bevel = 1
 light = 0.35

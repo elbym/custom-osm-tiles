@@ -1626,7 +1626,12 @@ def brick_paint(img, ox, oy, k, cfg, z=16):
     pal = np.array([hexc(c) for c in cfg["colors"]])
     h, w, _ = img.shape
     yy, xx = np.mgrid[0:h, 0:w]
-    gx, gy = (ox + (xx + .5) / k) / cfg.get("cell", 8), (oy + (yy + .5) / k) / cfg.get("cell", 8)
+    # unter Zoom full kleinere Steine (halb je Stufe, mindestens cell_min), sonst fallen auf z15 die meisten Häuser
+    # unter cover durch (Nutzer 2026-11-29); Kante und Schatten schrumpfen mit, die Kante bleibt ≥ 1 Bildpixel
+    f = 2.0 ** min(0, z - cfg.get("full", 16))
+    cell = max(cfg.get("cell", 8) * f, cfg.get("cell_min", 4))
+    f = cell / cfg.get("cell", 8)
+    gx, gy = (ox + (xx + .5) / k) / cell, (oy + (yy + .5) / k) / cell
     cx, cy = np.floor(gx).astype(np.int64), np.floor(gy).astype(np.int64)
     lx, ly = cx - cx.min(), cy - cy.min()
     nx = lx.max() + 1
@@ -1640,11 +1645,11 @@ def brick_paint(img, ox, oy, k, cfg, z=16):
     rnd = (ihash((ccx + ccy % 2) // 2, ccy, 401) * len(pal)).astype(np.int64) % len(pal)
     ci = np.where(ci == 7, rnd, ci % len(pal))
     bm, col = brick[cid], pal[ci[cid]]
-    fx, fy, e = gx - cx, gy - cy, cfg.get("bevel", 1) / cfg.get("cell", 8)
+    fx, fy, e = gx - cx, gy - cy, max(cfg.get("bevel", 1) * f, 1 / k) / cell
     lite, dark = (fx < e) | (fy < e), (fx > 1 - e) | (fy > 1 - e)
     col = np.where(dark[..., None], col * (1 - cfg.get("dark", .35)), col)
     col = np.where((lite & ~dark)[..., None], col + (1 - col) * cfg.get("light", .5), col)
-    d = max(1, round(cfg.get("drop", 2) * k))
+    d = max(1, round(cfg.get("drop", 2) * f * k))
     sh = np.roll(np.roll(bm, d, 0), d, 1) & ~bm
     out = np.zeros((h, w, 4))
     out[..., :3] = np.where(bm[..., None], col, hexc(cfg.get("shadow", "#000000")))
