@@ -71,6 +71,8 @@ html, body { margin: 0; } #map { height: 100dvh; }
 <body>
 <div id="map"></div>
 <script src="leaflet/leaflet.js"></script>
+<script src="pixelfx.js"></script>
+<script src="anim.js"></script>
 <script>
 const c = /*CONFIG*/{};
 // 8-Bit (--pixel): hochskalierte Kacheln (Leaflet-Zoom über die gerenderten Stufen) ohne Glättung zeigen
@@ -89,6 +91,7 @@ L.tileLayer(url, {
 }).addTo(map);
 // Detail: echte Kacheln ab detail_from, nur um den Marker
 if (c.zmax >= c.detail_from) L.tileLayer(url, { minZoom: c.detail_from, bounds: c.detail }).addTo(map);
+window.mapAnim?.(map, c, 'overlayPane').forEach(l => l.addTo(map));  // [anim] im Stil: Kerzen, Wolken (vendor/anim.js)
 // Marker in der Schrift des Stils: Originaldatei aus fonts/ (marker_font() in make-tiles.py), erst bei Bedarf geladen.
 // Gewichtsbereich 100–900, damit der Browser die fette Datei nicht noch künstlich verfettet.
 const fontLoads = {};

@@ -309,3 +309,8 @@ id = "bridge-railway-schiene-r"
 minzoom = 14.5
 paint = { line-color = "#4a4c5e", line-width = ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.5, 16, 1.2, 20, 3.5], line-offset = ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 16, 1.8, 20, 6] }
 # <<< Schienen von oben
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-11-29): einzelne Wolken ziehen über die Karte, mit Schatten am Boden.
+# count Stück, size m, wind m/s, dir Grad (0 = Nord), opacity; shadow = Deckkraft des Schattens, lift m Versatz nach shadow_dir
+[anim]
+clouds = { count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacity = 0.6, shadow = 0.14, lift = 120, shadow_dir = 135 }

@@ -292,7 +292,7 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
     if t.get("floodlights") and figs_at:
         floodlights(s, figs_at[1], figs_at[0], **t["floodlights"])
     if t.get("candles") and figs_at:
-        candles(s, figs_at[1], figs_at[0], **t["candles"])
+        candles(s, figs_at[1], figs_at[0], **t["candles"], symbol=pixel or not t.get("anim", {}).get("candles"))
     if fspec and figs_at:
         figures(s, figs_at[1], figs_at[0], fspec["names"], fspec.get("places"), fspec.get("density", 0.45),
                 fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"))
@@ -779,10 +779,11 @@ def floodlights(s, bounds, mb, color="#eaffef", opacity=0.4, mast="#ffffff", cla
 
 
 def candles(s, bounds, mb, image="kerzen", classes=("place_of_worship", "memorial", "monument", "wayside_shrine"),
-            glow="#ff8a2a", opacity=0.85):
+            glow="#ff8a2a", opacity=0.85, symbol=True):
     """Kerzen (candles im Stil, Grimdark, Nutzerwunsch 2026-11-28): neben jedem POI der classes (OMT-Klasse oder
     Unterklasse, aus den z14-mbtiles wie die Figuren) eine Kerzengruppe (Musterbild image aus [patterns]) mit weichem
-    Lichtschein darunter. Neben dem POI (fig_beside()), damit sein Symbol frei bleibt."""
+    Lichtschein darunter. Neben dem POI (fig_beside()), damit sein Symbol frei bleibt. symbol=False ([anim] candles):
+    nur der Schein, die Kerzen zeichnet vendor/anim.js animiert an denselben Plätzen (anim_cfg())."""
     feats = [{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [round(c, 6) for c in
               fig_beside(mb, lon, lat, int(hashlib.sha256(f"{lon} {lat}".encode()).digest()[0]))]}}
              for ctx, lon, lat in fig_pois(mb, bounds) if set(classes) & set(ctx)]
@@ -791,10 +792,10 @@ def candles(s, bounds, mb, image="kerzen", classes=("place_of_worship", "memoria
     s["layers"][first_symbol:first_symbol] = [
         {"id": "kerzen-schein", "type": "circle", "source": "candles", "minzoom": 13,
          "paint": {"circle-color": glow, "circle-opacity": opacity, "circle-blur": 1, "circle-translate": [0, -6],
-                   "circle-radius": ["interpolate", ["exponential", 1.5], ["zoom"], 13, 8, 15, 26, 17, 52]}},
+                   "circle-radius": ["interpolate", ["exponential", 1.5], ["zoom"], 13, 8, 15, 26, 17, 52]}}] + ([
         {"id": "kerzen", "type": "symbol", "source": "candles", "minzoom": 14,
          "layout": {"icon-image": image, "icon-anchor": "bottom", "icon-allow-overlap": True, "icon-ignore-placement": True,
-                    "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.3, 17, 1.7]}}]
+                    "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.3, 17, 1.7]}}] if symbol else [])
 
 
 def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None):
@@ -992,6 +993,9 @@ def seal_svg(cx, cy, d, pr, b, body, key):
 def write_page(out, cfg):
     """index.html einer Variante aus template.html und ihrer Konfiguration."""
     page = (ROOT / "template.html").read_text().replace("<title>Karte</title>", f"<title>{cfg['title']}</title>")
+    for f in ANIM_FILES:  # Animationen ([anim] im Stil) liegen neben der Seite; Inhalts-Hash gegen Safaris Cache
+        shutil.copy(ROOT / "vendor" / f, out / f)
+        page = page.replace(f'"{f}"', f'"{f}?v={hashlib.sha256((out / f).read_bytes()).hexdigest()[:8]}"')
     (out / "index.html").write_text(page.replace("/*CONFIG*/{}", json.dumps(cfg, ensure_ascii=False)))
 
 
@@ -1046,13 +1050,59 @@ def colour_order(outdir, configs):
                 c["order"] = 50 + best.index(c["family"]) / 100
 
 
+ANIM_FILES = ("anim.js", "pixelfx.js", "pixelfx.LICENSE")   # Animationen im Browser ([anim] im Stil), neben jede Seite
+
+
+def strip_anim(text):
+    """Stil-TOML ohne [anim] samt Kommentar- und Leerzeilen direkt darüber: [anim] läuft nur im Browser und zählt nicht
+    zum Fingerabdruck der Kacheln. Stile ohne [anim] bleiben Zeichen für Zeichen gleich (sonst rendert alles neu)."""
+    return re.sub(r"(?m)(?:^[ \t]*\r?\n)*(?:^[ \t]*#.*\r?\n)*^\[anim(?:\.[^\]]*)?\][^\n]*\n(?:(?!\[).*\n?)*", "", text)
+
+
+def anim_cfg(meta, style, off=False, points=None):
+    """[anim] im Stil für die Seite (config.json -> vendor/anim.js), None ohne. candles: Optionen der pixelfx-Kerze plus
+    points = [[lat, lon], …] von candles() (Quelle candles im gebauten Stil, sonst die übergebenen points).
+    off (8 Bit, Nur-Straßen): keine Animationen."""
+    an = dict(meta.get("anim", {}))
+    if not an or off:
+        return None
+    if "candles" in an:
+        feats = style.get("sources", {}).get("candles", {}).get("data", {}).get("features", [])
+        an["candles"] = dict(an["candles"], points=[f["geometry"]["coordinates"][::-1] for f in feats] if feats else points or [])
+    return an
+
+
+def set_anim(out, cfg, anim):
+    """anim in eine fertige Variante schreiben, ohne die Kacheln anzufassen: config.json, eigene Seite, variants.js."""
+    if cfg.get("anim") == anim:
+        return
+    cfg["anim"] = anim
+    (out / "config.json").write_text(json.dumps(cfg, ensure_ascii=False))
+    if (out / "index.html").exists():
+        write_page(out, dict(cfg, font_url=marker_font(cfg["marker"].get("font") or cfg.get("font", ""), out)))
+    write_previews(out.parent)
+
+
+def refresh_anim(a, style_file, out, mb, font):
+    """--missing überspringt vorhandene Varianten; [anim] trotzdem aktuell halten. Kerzenplätze brauchen den gebauten Stil
+    (candles()), daher build_style() nur bei [anim] candles."""
+    if not (out / "config.json").exists():
+        return
+    meta, cfg = tomllib.loads(Path(style_file).read_text()), json.loads((out / "config.json").read_text())
+    if not meta.get("anim") and not cfg.get("anim"):
+        return
+    style = (build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, bbox(a.lat, a.lon, a.radius + 1)))[0]
+             if "candles" in meta.get("anim", {}) and not a.pixel else {})
+    set_anim(out, cfg, anim_cfg(meta, style, a.pixel or a.streets_only))
+
+
 def write_previews(outdir):
     """Vorschauseite (index.html = streifen.html) + variants.js (Titel und Konfiguration aller Varianten) nach outdir."""
     for old in ("compare.html", "streifen.html"):  # frühere Vorschauseiten
         (outdir / old).unlink(missing_ok=True)
     shutil.copy(ROOT / "vendor" / "streifen.css", outdir / "streifen.css")  # Tailwind, gebaut mit npm run css
     shutil.copytree(ROOT / "vendor" / "leaflet", outdir / "leaflet", dirs_exist_ok=True)
-    for f in ("manifest.webmanifest", "icon-180.png", "icon-512.png"):  # iPhone: Web-App vom Home-Bildschirm = Vollbild
+    for f in ("manifest.webmanifest", "icon-180.png", "icon-512.png", *ANIM_FILES):  # iPhone: Web-App vom Home-Bildschirm = Vollbild
         shutil.copy(ROOT / "vendor" / f, outdir / f)
     names = sorted(d.name for d in outdir.iterdir() if (d / "config.json").exists())
     configs = {n: json.loads((outdir / n / "config.json").read_text()) for n in names}
@@ -1070,7 +1120,7 @@ def write_previews(outdir):
     index = outdir / "index.html"
     if not index.exists() or "variants.js" in index.read_text():  # fremde index.html (--out in eine Website) nie überschreiben
         html = (ROOT / "streifen.html").read_text()
-        for f in ("streifen.css", "variants.js"):  # Inhalts-Hash in der URL: sonst mischt Safari neue Seite mit altem Cache
+        for f in ("streifen.css", "variants.js", "anim.js", "pixelfx.js"):  # Inhalts-Hash in der URL: sonst mischt Safari neue Seite mit altem Cache
             v = hashlib.sha256((outdir / f).read_bytes()).hexdigest()[:8]
             html = html.replace(f'"{f}"', f'"{f}?v={v}"')
         index.write_text(html)
@@ -1095,7 +1145,9 @@ def reindex(outdir, label=None):
                    order=meta.get("order", 50), overlay=meta.get("overlay"),
                    marker=dict(meta.get("marker", {"type": "leaflet"}),
                                label=label or cfg.get("marker", {}).get("label", "hier")),
-                   title=f"{meta.get('title', st.stem)} · {cfg['font']}")
+                   title=f"{meta.get('title', st.stem)} · {cfg['font']}",
+                   anim=anim_cfg(meta, {}, cfg.get("pixel") or cfg.get("streets"),   # Kerzenplätze aus dem letzten Lauf
+                                 ((cfg.get("anim") or {}).get("candles") or {}).get("points")))
         conf.write_text(json.dumps(cfg, ensure_ascii=False))
         if page.exists():
             write_page(d, dict(cfg, font_url=marker_font(cfg["marker"].get("font") or cfg.get("font", ""), d)))
@@ -1189,6 +1241,7 @@ def build_site(a):
             old = json.loads(done.read_text()) if keep else {}
             z0, z1 = map(int, s.zoom.split("-"))  # neue Zoomstufe/@2x: fehlende Kacheln ergänzen
             if keep and (old.get("retina"), old.get("zmin"), old.get("zmax")) == (s.retina, z0, z1):
+                refresh_anim(s, st, out, mb, font)
                 continue
             jobs.append((st, out, font, s.pixel, s.streets_only, keep))
     t0 = time.time()
@@ -2513,14 +2566,18 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     style, title, attribution, font = build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, fb))
     # Fingerabdruck aller Eingaben: Style-JSON (Figuren, Bahnen, Sprite-Name mit Inhalts-Hash stecken darin), Stil-TOML,
     # Ausschnitt/Format und die mbtiles. ponytail: Python-Code (stain_png, dither_tiles …) fehlt, dann --force
+    # [anim] läuft nur im Browser: nicht im Fingerabdruck, sonst rendert jede Änderung an Wolken alle Kacheln neu
+    toml_text = strip_anim(Path(style_file).read_text())
     params = [a.lat, a.lon, a.zoom, a.radius, a.viewport, a.retina, a.detail_from, a.detail_radius, a.format,
-              a.colors, a.pixel, a.streets_only, mb.stat().st_mtime, Path(style_file).read_text()]
+              a.colors, a.pixel, a.streets_only, mb.stat().st_mtime, toml_text]
     fp = hashlib.sha256(json.dumps([style, params], sort_keys=True, default=str).encode()).hexdigest()[:16]
     done = out / "config.json"
-    if not a.force and done.exists() and json.loads(done.read_text()).get("hash") == fp:
+    meta = tomllib.loads(Path(style_file).read_text())
+    anim = anim_cfg(meta, style, a.pixel or a.streets_only)
+    if not a.force and done.exists() and (old := json.loads(done.read_text())).get("hash") == fp:
+        set_anim(out, old, anim)  # nur [anim] geändert: Konfiguration nachtragen, Kacheln bleiben
         print(f"unverändert, übersprungen: {out}")
         return
-    meta = tomllib.loads(Path(style_file).read_text())
     wc = post_of(meta)  # Wasserfarben/Druckraster: nur die Karte bearbeiten, Beschriftung danach scharf obenauf
     holo = meta.get("holo")  # Hologramm: Gebäude als eigener Durchgang, holo_light() legt sie aufhellend über die Karte
     if holo:
@@ -2670,7 +2727,7 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     cfg = dict(lat=a.lat, lon=a.lon, zmin=zmin, zmax=zmax, retina=a.retina,
                detail_from=a.detail_from, bounds=[[b[0], b[1]], [b[2], b[3]]],
                detail=[[d[0], d[1]], [d[2], d[3]]], attribution=attribution,
-               style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, streets=a.streets_only, hash=fp)
+               style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, streets=a.streets_only, hash=fp, anim=anim)
     meta = tomllib.loads(Path(style_file).read_text())  # Gliederung der Vorschau
     cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
                family=meta.get("family", meta.get("title", Path(style_file).stem)), order=meta.get("order", 50),
@@ -2790,6 +2847,7 @@ def main():
         for font in todo:
             out = ROOT / "out" / f"{st.stem}-{font.lower().replace(' ', '-')}{'-streets' if a.streets_only else ''}"
             if a.missing and (out / "index.html").exists():
+                refresh_anim(a, st, out, mb, font)
                 continue
             render(a, st, out, mb, font)
 

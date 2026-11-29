@@ -149,13 +149,15 @@
     </section>
     <section>
       <h2 class="font-semibold">Software auf dieser Seite</h2>
-      <p><a class="underline" href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause, © Volodymyr Agafonkin, CloudMade), CSS mit <a class="underline" href="https://tailwindcss.com/">Tailwind CSS</a> (MIT). Marker angelehnt an Heroicons (MIT). POI-Symbole: <a class="underline" href="https://phosphoricons.com/">Phosphor Icons</a> (MIT).</p>
+      <p><a class="underline" href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause, © Volodymyr Agafonkin, CloudMade), CSS mit <a class="underline" href="https://tailwindcss.com/">Tailwind CSS</a> (MIT). Marker angelehnt an Heroicons (MIT). POI-Symbole: <a class="underline" href="https://phosphoricons.com/">Phosphor Icons</a> (MIT). Animierte Kerzen: <a class="underline" href="https://github.com/patch-gg/pixelfx">pixelfx</a> (MIT, © 2026 Patch, Flamme nach Sprite Fusion, © 2026 Hugo Duprez).</p>
     </section>
   </div>
 </dialog>
 
 <script src="variants.js"></script>
 <script src="leaflet/leaflet.js"></script>
+<script src="pixelfx.js"></script>
+<script src="anim.js"></script>
 <script>
 // Eine Karte, ein Streifen pro Stil-Familie der gewählten Gruppe (?cat=standard|nerd) im gewählten Modus
 // (?mode=light|dark), alle in derselben Schrift. Kein Schrift-Schalter: die Vorschau rendert je Gruppe nur eine
@@ -282,6 +284,7 @@ const panes = strips.map(([, v], i) => {
   const url = name + (c.retina ? `/tiles/{z}/{x}/{y}{r}.${ext}` : `/tiles/{z}/{x}/{y}.${ext}`);
   layers[i].push(L.tileLayer(url, { pane: 'strip' + i, maxNativeZoom: Math.min(c.zmax, c.detail_from - 1), bounds: c.bounds }));
   if (c.zmax >= c.detail_from) layers[i].push(L.tileLayer(url, { pane: 'strip' + i, minZoom: c.detail_from, bounds: c.detail }));
+  layers[i].push(...(window.mapAnim?.(map, c, 'strip' + i) ?? []));  // [anim] im Stil: Kerzen, Wolken (vendor/anim.js), im Streifen zugeschnitten
   return pane;
 });
 // Ebene je Streifen für overlay im Stil (Phosphor, Bernstein: crt), zugeschnitten in clip(), Glühen in der Markerfarbe

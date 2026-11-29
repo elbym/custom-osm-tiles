@@ -230,6 +230,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 
 - **Ergebnis:** eine statische Seite in `site/` (`index.html` = Streifen-Ansicht). Sie wird als eigener Branch `gh-pages` ohne Historie veröffentlicht, nicht in `main`.
 - **CSS:** Die Streifen-Seite nutzt Tailwind CSS, lokal gebaut (kein CDN): `npm install && npm run css` erzeugt `vendor/streifen.css` aus `src/streifen.css`.
+- **Animationen:** `npm run fx` baut `vendor/pixelfx.js` (nur die genutzten Effekte von pixelfx) aus `src/pixelfx.js`. Das Ergebnis ist eingecheckt, wie das CSS.
 - **Layout:** Im Querformat sind die Streifen senkrecht, im Hochformat (Handy) waagerecht.
 - **Quellen:** Der Dialog „Über“ nennt alle Quellen und Lizenzen.
 - **Tastatur:** <kbd>←</kbd> <kbd>→</kbd> (oder <kbd>J</kbd> <kbd>Ö</kbd>) Stil wechseln, <kbd>↑</kbd> <kbd>↓</kbd> (oder <kbd>L</kbd> <kbd>K</kbd>, <kbd>I</kbd>) Hell/Dunkel, <kbd>N</kbd> Standard/Nerd, <kbd>1</kbd>–<kbd>9</kbd> Stil Nr. n, <kbd>Esc</kbd>/<kbd>A</kbd> alle Stile, <kbd>V</kbd> Vergleich, <kbd>X</kbd> Seiten tauschen, <kbd>T</kbd> Teilung, <kbd>B</kbd> 8 Bit, <kbd>0</kbd> zurück zum Marker, <kbd>+</kbd> <kbd>−</kbd> zoomen, <kbd>H</kbd>/<kbd>?</kbd> Hilfe („Über“).
@@ -423,11 +424,27 @@ Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Orts- und Ortsteilnamen 
 - Elemente aus der Bildschirm- und Deko-Gestaltung der Vorlage, ohne an Phosphor zu erinnern: Bei Phosphor ist die ganze Karte ein Bildschirm, bei Grimdark ist der Bildschirm ein Gegenstand in der Welt.
   - Ortsnamen gerahmt wie Zeilen auf den Bildschirmen: `++ Bielefeld ++`, Ortsteile `// MITTE //`, in Schrift und Farbe der Karte.
   - Marker als grüner Bildschirm in einem Stahlgehäuse mit abgeschrägten Ecken und Schädel obenauf (`look = "cogitator"`). Das ist das einzige Grün im Stil.
-  - Kerzengruppen mit warmem Lichtschein neben Kirchen, Denkmälern und Bildstöcken (`candles` im Stil).
+  - Kerzengruppen mit warmem Lichtschein neben Kirchen, Denkmälern und Bildstöcken (`candles` im Stil). Im Browser flackern die Kerzen als animierte Pixel-Art-Kerzen ([pixelfx](https://github.com/patch-gg/pixelfx), MIT), und Rauchschwaden ziehen langsam über die Karte (`[anim]` im Stil, siehe „Animationen“).
   - Städte- und Ortsnamen auf dunklen Schildern mit abgeschrägten Ecken und orangem Rand, die sich der Namenslänge anpassen (Muster mit `stretch`, `icon-text-fit`).
   - POI-Symbole als Reinheitssiegel: rotes Wachssiegel mit erhabenem Symbol, darunter zwei ausgerissene Pergamentstreifen mit Schriftzeilen (`poi_badge` im Stil).
   - Eiserne Eckbeschläge mit Nieten über der Karte, oben je drei Kerzen (`overlay = "kathedrale"`, eine CSS-Ebene im Browser, nicht in den Kacheln).
 - Renderzeit: 97 s für 198 Retina-Kacheln auf Zoom 16.
+
+### Animationen
+
+Was sich bewegt, steckt nicht in den Kacheln, sondern liegt im Browser als eigene Ebene darüber (`vendor/anim.js`, auf der Einzelkarte und in der Streifen-Ansicht). Gesteuert wird das im Stil mit dem Block `[anim]`:
+
+```toml
+[anim]
+candles = { count = 3, scale = 1, light = 0.8 }   # Kerzen von candles() als pixelfx-Kerzen (in den Kacheln bleibt nur der Schein)
+clouds = { count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacity = 0.6, shadow = 0.14 }
+```
+
+- **Kerzen:** bis zu drei Kerzen je Platz; `wax` und `brass` sind Farbrampen für Wachs und Schale.
+- **Wolken:** `size` in Metern, `wind` in m/s, `dir` in Grad (0 = Nord); `shadow` ist die Deckkraft des Bodenschattens, `lift` sein Versatz in Metern Richtung `shadow_dir`.
+- Bisher in Grimdark (Kerzen, Rauch), Anime und Island (Wolken).
+- Wer „Bewegung reduzieren“ eingestellt hat, sieht ein Standbild. In 8 Bit gibt es keine Animationen.
+- `[anim]` zählt nicht zum Fingerabdruck der Kacheln: Eine Änderung dort schreibt beim nächsten Lauf nur die Konfiguration neu und rendert nichts.
 
 ### Eigenen Stil schreiben
 

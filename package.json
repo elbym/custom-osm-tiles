@@ -1,11 +1,14 @@
 {
   "private": true,
-  "description": "Nur für das CSS der Vorschau-Seite (Tailwind). Ergebnis liegt eingecheckt in vendor/streifen.css.",
+  "description": "Nur für die Vorschau-Seite: Tailwind-CSS (vendor/streifen.css) und das pixelfx-Bündel (vendor/pixelfx.js), beide eingecheckt.",
   "scripts": {
-    "css": "tailwindcss -i src/streifen.css -o vendor/streifen.css --minify"
+    "css": "tailwindcss -i src/streifen.css -o vendor/streifen.css --minify",
+    "fx": "esbuild src/pixelfx.js --bundle --minify --format=iife --global-name=pixelfx --legal-comments=none --banner:js=\"/*! pixelfx (github.com/patch-gg/pixelfx), MIT, (c) 2026 Patch, (c) 2026 Hugo Duprez. Lizenz: pixelfx.LICENSE */\" --outfile=vendor/pixelfx.js"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4",
+    "esbuild": "^0.25.12",
+    "pixelfx": "github:patch-gg/pixelfx#5294518ce7c72e48b6100a744596e0acf57f2826",
     "tailwindcss": "^4"
   }
 }

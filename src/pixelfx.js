@@ -1,0 +1,4 @@
+// Einstieg für vendor/pixelfx.js (npm run fx): nur die Teile von pixelfx (patch-gg, MIT), die vendor/anim.js braucht,
+// als klassisches Skript mit globalem pixelfx, weil Chrome ES-Module von file:// nicht lädt (out/index.html).
+export { createFx, createFrame, clearFrame, composite } from "pixelfx";
+export * as candle from "pixelfx/fx/fire/candle";

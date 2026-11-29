@@ -223,3 +223,11 @@ icon-offset = [0, 6]
 [layout."poi_r*"]
 icon-size = 1.3
 text-offset = [0, 2.6]
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-11-29): die Kerzen von candles() flackern als pixelfx-Kerzen
+# (fire/candle, MIT) statt als Bild in den Kacheln (dort bleibt nur der Schein), Rauchschwaden ziehen langsam über die Karte.
+# candles: count Kerzen je Platz (1–3), scale Rahmenpixel je CSS-Pixel bei z16, wax/brass Farbrampen (Wachs, Eisenschale)
+# clouds: count Stück, size m, wind m/s, dir Grad (0 = Nord), opacity; shadow = Deckkraft des Bodenschattens (0 = keiner)
+[anim]
+candles = { count = 3, scale = 1, light = 0.8, wax = ["#2a2420", "#5a4c40", "#8a7a66", "#b4a48a", "#d6c8ac", "#ece2c8"], brass = ["#121418", "#262a30", "#424850", "#6a7280", "#9aa4b0"] }
+clouds = { count = 6, size = 450, wind = 10, dir = 80, color = "#8a8f94", opacity = 0.3, shadow = 0 }
