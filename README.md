@@ -278,7 +278,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Cyberpunk Day** / **Neon Cyberpunk** | Space Mono | 🟢 easy | maptoposter „neon_cyberpunk“ (MIT) → [Details](#cyberpunk-day--neon-cyberpunk) |
 | **Datamosh** / **Signalverlust** | Fira Code | 🔴 dangerzone | eigener Entwurf: kaputte Bilddaten → [Details](#datamosh--signalverlust) |
 | **Klötzchen** / **Klötzchen Nacht** | Departure Mono | 🟠 heavy | eigener Entwurf (Arbeitstitel): Stadt aus Spielsteinen → [Details](#klötzchen--klötzchen-nacht) |
-| **Grimdark Asche** / **Grimdark** | IM Fell English | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
+| **Grimdark Asche** / **Grimdark** | IM Fell English, Ortsnamen IM Fell English SC | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
 
 **Renderzeit** (gemessen auf einem 8-Kern-Rechner: 154 Retina-Kacheln auf Zoom 16 um die Bielefelder Innenstadt, je Stil ein Lauf. Gemessen sind die in der Tabelle genannten Stile; die übrigen sind nach ihren Effekten eingeordnet, z. B. Sonnenaufgang wie Stadtlichter. Bei zwei Angaben gilt die erste für hell, die zweite für dunkel):
 
@@ -414,7 +414,7 @@ Eigener Entwurf, Arbeitstitel, Schrift Departure Mono. Die allgemeine Idee von F
 
 #### Grimdark Asche / Grimdark
 
-Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Ortsnamen in Fraktur. Bildstimmung nach einem Fan-Kurzfilm: nur die Stimmung, keine Namen, Wappen oder Abzeichen aus Film oder Spielwelt.
+Eigener Entwurf, Arbeitstitel, Schrift IM Fell English, Ortsnamen in IM Fell English SC (Kapitälchen). Bildstimmung nach einem Fan-Kurzfilm: nur die Stimmung, keine Namen, Wappen oder Abzeichen aus Film oder Spielwelt.
 
 - **Grimdark** (dunkel): kalter blaugrauer Stahl, Licht nur in Orange und Rotorange. Häuser als Stahlblöcke, in den Wänden glimmen Spitzbogenfenster. Friedhöfe mit Totenschädeln, Industrie mit abgenutzten Warnstreifen.
 - **Grimdark Asche** (hell): dieselbe Stadt bei kaltem, nebligem Tageslicht.
@@ -519,6 +519,7 @@ streets = "450"    # optional: eigener Schnitt für Straßennamen (muss oben als
 | Atkinson Hyperlegible Next, DINish, Figtree, Fira Sans, Inter, Mozilla Text, Overpass, Public Sans, Work Sans | sans | OFL |
 | TeX Gyre Heros | sans | GUST Font License |
 | Literata, IM Fell English | serif | OFL |
+| IM Fell English SC | smallcaps (nur Ortsnamen in Grimdark) | OFL |
 | TeX Gyre Schola | serif | GUST Font License |
 | UnifrakturMaguntia | blackletter (nur Ortsnamen in Historisch/Kupferstich) | OFL |
 | Kalam | display (nur Anime) | OFL |

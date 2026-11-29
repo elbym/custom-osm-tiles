@@ -184,6 +184,12 @@ Regular = { file = "im-fell-english/IMFeENrm28P.ttf" }
 Bold    = { file = "im-fell-english/IMFeENrm28P.ttf" }
 Italic  = { file = "im-fell-english/IMFeENit28P.ttf" }
 
+["IM Fell English SC"]   # Kapitälchen zu IM Fell English (Ortsnamen in Grimdark); ein Schnitt
+group = "smallcaps"
+Regular = { file = "im-fell-english-sc/IMFeENsc28P.ttf" }
+Bold    = { file = "im-fell-english-sc/IMFeENsc28P.ttf" }
+Italic  = { file = "im-fell-english-sc/IMFeENsc28P.ttf" }
+
 ["UnifrakturMaguntia"]   # Fraktur (nur Ortsnamen in Historisch/Kupferstich); ein Schnitt
 group = "blackletter"
 Regular = { file = "unifraktur-maguntia/UnifrakturMaguntia-Book.ttf" }
