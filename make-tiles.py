@@ -6,7 +6,7 @@ Beispiel:
   ./make-tiles.py --lat 52.115 --lon 8.67 --style styles/north.toml --out out/kunde-xy
   ./make-tiles.py --all --zoom 16-16 --radius 1.5 --retina   # jeder Stil × jede Schrift zum Vergleichen
 """
-import argparse, fnmatch, functools, gzip, hashlib, http.client, os, re, io, sqlite3, struct, tempfile, threading, json, math, shutil, subprocess, sys, time, tomllib, urllib.parse, urllib.error, urllib.request, zipfile
+import argparse, fnmatch, inspect, functools, gzip, hashlib, http.client, os, re, io, random, sqlite3, struct, tempfile, threading, json, math, shutil, subprocess, sys, time, tomllib, urllib.parse, urllib.error, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -229,6 +229,12 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
     weight = {"mono": "bold", "pixel": "bold", "serif": "light"}.get(fcfg.get("group"), "regular")
     s["sprite"] = poi_sprite(weight, p["background"]["background-color"], accent, p["poi_*"]["text-color"],
                              t.get("mode") == "dark", t.get("patterns"), figs, t.get("poi_badge"))
+    if t.get("poi_badge"):  # Siegelvariante je POI aus der Feature-ID (letzte Ziffer = OSM-Typ, daher /10)
+        m = ["%", ["floor", ["/", ["to-number", ["id"], 0], 10]], t["poi_badge"].get("variants", 10)]
+        for l in s["layers"]:
+            if l["id"].startswith("poi_") and "icon-image" in l.get("layout", {}):
+                img = l["layout"]["icon-image"]
+                l["layout"]["icon-image"] = ["case", [">", m, 0], ["concat", img, "-", ["to-string", m]], img]
     if "water_lines" in t:
         water_lines(s, **t["water_lines"])
     for lid, spec in t.get("outlines", {}).items():
@@ -801,7 +807,7 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
     disc, ring = mix(0.22 if dark else 0.16), mix(0.45)
     name = f"sprites/{weight}-{bg[1:]}-{accent[1:]}-{glyph[1:]}"
     if badge:  # poi_badge im Stil: Plakette statt Kreis
-        name += "-" + hashlib.sha1(json.dumps(badge, sort_keys=True).encode()).hexdigest()[:6]
+        name += "-" + hashlib.sha1((json.dumps(badge, sort_keys=True) + inspect.getsource(seal_svg)).encode()).hexdigest()[:6]
     if patterns or figs:  # Figuren und Muster mit Dateiinhalt im Hash, sonst bliebe nach dem Nachzeichnen das alte Sprite
         drawn = [f.read_text() for n in (figs or {}).get("names", []) for f in fig_poses(n, (figs or {}).get("poses"))]
         drawn += [(ROOT / "vendor" / "patterns" / f"{s['symbol']}.svg").read_text() for s in (patterns or {}).values()]
@@ -847,7 +853,10 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
                            f'<g stroke="{figs["ink"]}" color="{figs["ink"]}" stroke-width="{figs["line"]}">{body}</g></g>')
                 idx[key] = {"x": x, "y": y, "width": fh, "height": fh, "pixelRatio": pr}
             h += fh * rows
-        for key, r in idx.items():
+        if badge:  # Siegel brauchen Platz für die Streifen: eigene Zeilen unter dem Sprite, Zellen d × (d + tail)
+            cell_w, cell_h, cx0 = 21 * pr, (21 + badge["tail"]) * pr, 0
+            px += bytes(w * cell_h * 4)
+        for key, r in list(idx.items()):
             icon = icons.get(key.removesuffix("_11"))
             if not icon or key in (patterns or {}):
                 continue
@@ -860,20 +869,23 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
             body = re.sub(r"^<svg[^>]*>|</svg>\s*$", "", f.read_text()).replace(
                 'stroke-width="16"', f'stroke-width="{STROKE[weight]}" color="{glyph}"')
             g = d * 0.62  # Symbolgröße relativ zum Kreis
-            if badge:  # Plakette (Grimdark): dunkle Scheibe, breiter Stahlring mit Nieten, Symbol kleiner
-                g, cx, cy, rr = d * 0.5, r["x"] + d / 2, r["y"] + d / 2, d / 2 - 1.1 * pr
-                svg.append(f'<circle cx="{cx}" cy="{cy}" r="{rr}" fill="{badge.get('disc', disc)}" stroke="{badge['ring']}" '
-                           f'stroke-width="{2.2 * pr}"/><circle cx="{cx}" cy="{cy}" r="{rr - 1.1 * pr}" fill="none" '
-                           f'stroke="#000" stroke-opacity="0.6" stroke-width="{0.5 * pr}"/>'
-                           + "".join(f'<circle cx="{cx + rr * math.cos(a * math.pi / 3 + math.pi / 6):.2f}" '
-                                     f'cy="{cy + rr * math.sin(a * math.pi / 3 + math.pi / 6):.2f}" r="{0.75 * pr}" '
-                                     f'fill="{badge["rivet"]}"/>' for a in range(6))
-                           + f'<g transform="translate({cx - g / 2},{cy - g / 2}) scale({g / 256})" fill="{glyph}">{body}</g>')
+            if badge:  # Reinheitssiegel (Grimdark): Wachssiegel mit erhabenem Symbol, darunter zwei Pergamentstreifen
+                for v in range(badge.get("variants", 10)):  # Varianten <key>-<v>, build_style() wählt sie per Feature-ID
+                    svg.append(seal_svg(cx0 + cell_w / 2, h + cell_w / 2, d, pr, badge,
+                                        body.replace(f' color="{glyph}"', ""), f"{key}-{v}"))
+                    idx[f"{key}-{v}" if v else key] = {"x": cx0, "y": h, "width": cell_w, "height": cell_h, "pixelRatio": pr}
+                    cx0 += cell_w
+                    if cx0 + cell_w > w:
+                        cx0, h = 0, h + cell_h
+                        px += bytes(w * cell_h * 4)
                 continue
             svg.append(f'<circle cx="{r["x"] + d / 2}" cy="{r["y"] + d / 2}" r="{d / 2 - pr / 2}" fill="{disc}" '
                        f'stroke="{ring}" stroke-width="{pr}"/>'
                        f'<g transform="translate({r["x"] + (d - g) / 2},{r["y"] + (d - g) / 2}) scale({g / 256})" '
                        f'fill="{glyph}">{body}</g>')
+        if badge:
+            h += cell_h if cx0 else 0
+            px = px[:w * h * 4]
         base, over = out.with_suffix(".base.png"), out.with_suffix(".svg")
         subprocess.run(["magick", "-size", f"{w}x{h}", "-depth", "8", "RGBA:-", str(base)], input=bytes(px), check=True)
         over.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{"".join(svg)}</svg>')
@@ -885,6 +897,48 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
             f.unlink()
         out.with_suffix(".json").write_text(json.dumps(idx))
     return name
+
+
+def seal_svg(cx, cy, d, pr, b, body, key):
+    """Reinheitssiegel für poi_sprite(): gewellter Wachsklecks (Farbe b["wax"]) um (cx, cy), Durchmesser d, eingedrückter
+    Innenring, Symbol erhaben (Schatten unten rechts, Licht oben links), Glanzlicht; darunter zwei schräge Pergamentstreifen
+    (b["parchment"]) mit ausgerissenem Ende und Schriftzeilen (b["ink"]), b["tail"] px lang. Form je Bild leicht anders (key)."""
+    hx = lambda c, t, to: "#%02x%02x%02x" % tuple(round(int(c[i:i + 2], 16) * (1 - t) + to * t) for i in (1, 3, 5))
+    rnd = random.Random(key)
+    u, R, L = pr, d / 2 - 0.4 * pr, b["tail"] * pr
+    out = []
+    n = rnd.choice((1, 2, 2, 2, 3))  # ein bis drei Streifen, gefächert
+    for k in range(n):
+        side = (k - (n - 1) / 2) or rnd.uniform(-0.3, 0.3)
+        ang = -side * rnd.uniform(4, 11)
+        sw, sl = R * rnd.uniform(0.5, 0.7), R * 0.6 + L * rnd.uniform(0.7, 1)
+        x0 = side * (sw + 0.6 * u) - sw / 2
+        teeth = [(x0 + sw * k / 5, sl - rnd.uniform(0, 2.2) * u) for k in range(6)]
+        pts = [(x0, 0), (x0 + sw, 0)] + teeth[::-1]
+        lines = "".join(f'<line x1="{x0 + 0.8 * u:.2f}" y1="{y:.2f}" x2="{x0 + sw * rnd.uniform(0.6, 0.85):.2f}" y2="{y:.2f}"/>'
+                        for y in [R * 0.75 + k * 1.3 * u for k in range(int((sl - R * 0.75 - 2.5 * u) / (1.3 * u)))])
+        out.append(f'<g transform="translate({cx:.2f},{cy:.2f}) rotate({ang:.1f})">'
+                   f'<polygon points="{" ".join(f"{x:.2f},{y:.2f}" for x, y in pts)}" fill="{b["parchment"]}" '
+                   f'stroke="{hx(b["parchment"], 0.45, 0)}" stroke-width="{0.35 * u}" stroke-linejoin="round"/>'
+                   f'<g stroke="{b["ink"]}" stroke-width="{0.4 * u}" stroke-opacity="0.75">{lines}</g></g>')
+    ph, lobes, amp, wob = rnd.uniform(0, 6.3), rnd.randint(7, 11), rnd.uniform(0.05, 0.09), rnd.uniform(0.4, 1.2)
+    rad = lambda t: R * (1 - amp + amp * math.cos(lobes * t + ph + wob * math.sin(2 * t + ph)))  # Wachsrand mit Wülsten
+    blob = " ".join(f"{cx + rad(t) * math.cos(t):.2f},{cy + rad(t) * math.sin(t):.2f}"
+                    for t in (k * math.pi / 36 for k in range(72)))
+    wax = hx(b["wax"], *rnd.choice(((rnd.uniform(0, 0.2), 0),) * 2 + ((rnd.uniform(0, 0.08), 255),)))  # mal dunkler, mal heller
+    dark, light, g = hx(wax, 0.55, 0), hx(wax, 0.35, 255), d * 0.5
+    ri = R * 0.66
+    rot = rnd.uniform(-12, 12)  # Stempel nicht ganz gerade eingedrückt
+    glyph = lambda dx, c: (f'<g transform="translate({cx + dx:.2f},{cy + dx:.2f}) rotate({rot:.1f}) translate({-g / 2:.2f},{-g / 2:.2f}) scale({g / 256})" '
+                           f'fill="{c}" color="{c}">{body}</g>')
+    out.append(f'<polygon points="{blob}" fill="{wax}" stroke="{dark}" stroke-width="{0.4 * u}"/>'
+               f'<circle cx="{cx - 0.3 * u:.2f}" cy="{cy - 0.3 * u:.2f}" r="{ri:.2f}" fill="none" stroke="{dark}" stroke-width="{0.6 * u}"/>'
+               f'<circle cx="{cx + 0.3 * u:.2f}" cy="{cy + 0.3 * u:.2f}" r="{ri:.2f}" fill="none" stroke="{light}" stroke-width="{0.5 * u}"/>'
+               f'<circle cx="{cx}" cy="{cy}" r="{ri:.2f}" fill="{hx(wax, 0.15, 0)}"/>'
+               + glyph(0.5 * u, dark) + glyph(-0.3 * u, light) + glyph(0, wax)
+               + f'<ellipse cx="{cx - R * 0.45:.2f}" cy="{cy - R * 0.5:.2f}" rx="{R * 0.28:.2f}" ry="{R * 0.14:.2f}" '
+               f'transform="rotate(-35 {cx - R * 0.45:.2f} {cy - R * 0.5:.2f})" fill="#fff" fill-opacity="0.45"/>')
+    return "".join(out)
 
 
 def write_page(out, cfg):

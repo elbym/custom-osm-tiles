@@ -17,8 +17,10 @@ attribution = "Kartenstil: eigene Gestaltung"
 stains = { blend = "dunst", color = "#e6eaec", strength = 0.45, threshold = 0.4, edge = 3, stretch = 3 }   # Nebel- und Rauchschwaden, eingebacken
 # Kerzengruppen mit Lichtschein neben Kirchen, Denkmälern und Bildstöcken (candles(), Nutzerwunsch 2026-11-28)
 candles = { image = "kerzen", glow = "#ff9a3a", opacity = 0.9 }
-# POI-Symbole als Plaketten: Stahlring mit sechs Nieten statt des getönten Kreises (poi_sprite(), Nutzerwunsch 2026-11-28)
-poi_badge = { ring = "#5d6a74", rivet = "#c3ccd2", disc = "#e6eaec" }
+# POI-Symbole als Reinheitssiegel: rotes Wachssiegel mit erhabenem Symbol, darunter zwei Pergamentstreifen mit Schriftzeilen
+# (poi_sprite()/seal_svg(), Nutzerwunsch 2026-11-29). tail = Streifenlänge unter dem Siegel in px; das Bild ist so viel höher,
+# deshalb rückt [layout."poi_*"] icon-offset das Siegel um tail/2 nach unten auf den Punkt und text-offset den Namen unter die Streifen
+poi_badge = { wax = "#a81c16", parchment = "#e6dabf", ink = "#2e2a3e", tail = 12 }
 
 [paint."background"]
 background-color = "#b9c2c7"
@@ -211,3 +213,9 @@ color = "#c86a24"
 color2 = "#2c6a1a"
 bg = "#06120a"
 fg = "#a6ff70"
+
+[layout."poi_*"]
+icon-offset = [0, 6]
+[layout."poi_r*"]
+icon-size = 1.3
+text-offset = [0, 2.6]
