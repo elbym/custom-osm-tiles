@@ -75,13 +75,43 @@ def run(*cmd):
 
 
 def ensure_mbtiles(area):
+    """data/<area>.mbtiles aus dem Geofabrik-Auszug (Planetiler). Liegen Höhen-Dateien in data/heights/*.osm
+    (lod2_heights.py aus elbym/osm-gebaeudehoehen-nrw), kommen deren height-Werte vorher in eine Kopie des Auszugs, nur
+    bei Gebäuden ohne height in OSM; neuere Höhen-Dateien bauen die mbtiles neu."""
     f = DATA / f"{area}.mbtiles"
-    if not f.exists():
-        DATA.mkdir(exist_ok=True)
-        # ponytail: cached per area; delete data/<area>.mbtiles to refresh OSM data
-        run("podman", "run", "--rm", "-v", f"{DATA}:/data:Z", PLANETILER,
-            "--download", f"--area={area}", f"--output=/data/{area}.mbtiles")
+    hs = sorted((DATA / "heights").glob("*.osm"))
+    if f.exists() and not (hs and max(h.stat().st_mtime for h in hs) > f.stat().st_mtime):
+        return f  # ponytail: cached per area; delete data/<area>.mbtiles to refresh OSM data
+    DATA.mkdir(exist_ok=True)
+    pl = ["podman", "run", "--rm", "-v", f"{DATA}:/data:Z", PLANETILER, "--download", f"--area={area}"]
+    osm = []
+    if hs:
+        src = DATA / "sources" / f"{area.replace('-', '_')}.osm.pbf"
+        if not src.exists():
+            run(*pl, "--only-download")
+        dst = src.with_name(f"{area}-hoehen.osm.pbf")
+        add_heights(src, dst, hs)
+        osm = [f"--osm-path=/data/sources/{dst.name}"]
+    run(*pl, *osm, f"--output=/data/{area}.mbtiles", "--force")
     return f
+
+
+def add_heights(src, dst, files):
+    """Kopie des OSM-Auszugs src nach dst, Wege aus den .osm-Dateien bekommen ihr height (nur wo OSM keins hat)."""
+    import osmium
+    from xml.etree import ElementTree as ET
+    hs = {int(w.get("id")): t.get("v") for p in files for w in ET.parse(p).iter("way")
+          for t in w.iter("tag") if t.get("k") == "height"}
+    print(f"Gebäudehöhen: {len(hs)} aus {len(files)} Datei(en) -> {dst.name}", flush=True)
+    dst.unlink(missing_ok=True)
+    n = 0
+    with osmium.SimpleWriter(str(dst)) as w:
+        for o in osmium.FileProcessor(str(src)):
+            if o.is_way() and o.id in hs and "height" not in o.tags:
+                o = o.replace(tags={**{t.k: t.v for t in o.tags}, "height": hs[o.id]})
+                n += 1
+            w.add(o)
+    print(f"Gebäudehöhen: {n} Gebäude ergänzt", flush=True)
 
 
 def ensure_noto():
@@ -1636,7 +1666,9 @@ def brick_split(style):
         if l["type"] == "background":
             l["paint"] = {"background-color": "#000000"}
         elif l["id"] == "building":
-            l["paint"] = {"fill-color": ["rgb", r, 0, 0], "fill-antialias": False}
+            # G = Höhe in m (bis 255) für die Voxeltürme (iso in bricks)
+            l["paint"] = {"fill-color": ["rgb", r, ["min", ["coalesce", ["get", "render_height"], 0], 255], 0],
+                          "fill-antialias": False}
         else:
             l.setdefault("layout", {})["visibility"] = "none"
     return m, b
@@ -1677,10 +1709,55 @@ def brick_paint(img, ox, oy, k, cfg, z=16):
     col = np.where((lite & ~dark)[..., None], col + (1 - col) * cfg.get("light", .5), col)
     d = max(1, round(cfg.get("drop", 2) * f * k))
     sh = np.roll(np.roll(bm, d, 0), d, 1) & ~bm
+    if "iso" in cfg:
+        hm = np.zeros(n)
+        np.maximum.at(hm, cid.ravel(), np.where(cls > 0, img[..., 1] * 255, 0).ravel())
+        return brick_iso(h, w, ox, oy, k, cell, f, brick, pal[ci], hm, ccx, ccy, sh, cfg)
     out = np.zeros((h, w, 4))
     out[..., :3] = np.where(bm[..., None], col, hexc(cfg.get("shadow", "#000000")))
     out[..., 3] = np.where(bm, 1, sh * cfg.get("shadow_amt", .6))
     return out
+
+
+def brick_iso(h, w, ox, oy, k, cell, f, brick, col, hm, ccx, ccy, sh, cfg):
+    """bricks.iso (Nutzerwunsch 2026-11-29): jeder Stein wird ein Voxelturm in Schrägansicht, der Grundriss bleibt an
+    seinem Ort (echte Isometrie passt nicht zu Leaflet-Kacheln). Würfel = ceil(Höhe / level_m), jeder hebt die Deckfläche
+    um lean × cell Weltpixel nach oben und skew × das nach links; höchstens max_px (unter dem Kachelrand von wc_tile()).
+    Sichtbar: Deckel (Lichtkante oben/links), Südseite (side) und Ostseite (dark), Würfelfugen (seam). Gemalt von hinten
+    nach vorn: Zeilen von Norden, darin von Westen. ponytail: Turmhöhe in Weltpixeln, also auf jedem Zoom gleich groß."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    iso = cfg["iso"]
+    step = iso.get("lean", .5) * cell
+    im = Image.new("RGBA", (w, h))
+    shade = Image.new("RGBA", (w, h))
+    shade.putalpha(Image.fromarray((sh * cfg.get("shadow_amt", .6) * 255).astype(np.uint8)))
+    sc = tuple(int(cfg.get("shadow", "#000000")[i:i + 2], 16) for i in (1, 3, 5))
+    im.paste(Image.new("RGBA", (w, h), sc + (255,)), mask=shade.getchannel("A"))
+    dr = ImageDraw.Draw(im)
+    rgb = lambda c: tuple(int(v) for v in np.clip(c * 255, 0, 255)) + (255,)
+    sk, dk, lt = iso.get("side", .2), cfg.get("dark", .35), cfg.get("light", .5)
+    seam = iso.get("seam", .15)
+    b = max(cfg.get("bevel", 1) * f * k, 1)
+    for i in np.lexsort((ccx, ccy))[brick[np.lexsort((ccx, ccy))]]:
+        n = max(1, math.ceil(hm[i] / iso.get("level_m", 6)))
+        lift = min(n * step, iso.get("max_px", 48))
+        x0, y0, c = (ccx[i] * cell - ox) * k, (ccy[i] * cell - oy) * k, cell * k
+        dx, dy = -iso.get("skew", .5) * lift * k, -lift * k
+        base = col[i]
+        # Ostseite: Parallelogramm zwischen rechter Kante unten und oben; Südseite: zwischen Unterkante unten und oben
+        dr.polygon([(x0 + c, y0), (x0 + c, y0 + c), (x0 + c + dx, y0 + c + dy), (x0 + c + dx, y0 + dy)], fill=rgb(base * (1 - dk)))
+        dr.polygon([(x0, y0 + c), (x0 + c, y0 + c), (x0 + c + dx, y0 + c + dy), (x0 + dx, y0 + c + dy)], fill=rgb(base * (1 - sk)))
+        for j in range(1, n if lift >= n * step else 0):   # Fugen zwischen den Würfeln (nicht, wenn gekappt)
+            t = j / n
+            e = rgb(base * (1 - sk) * (1 - seam))
+            dr.line([(x0 + dx * t, y0 + c + dy * t), (x0 + c + dx * t, y0 + c + dy * t), (x0 + c + dx * t, y0 + dy * t)], fill=e, width=max(1, round(k / 2)))
+        tx, ty = x0 + dx, y0 + dy
+        dr.rectangle([tx, ty, tx + c - 1, ty + c - 1], fill=rgb(base))
+        hi = rgb(base + (1 - base) * lt)
+        dr.rectangle([tx, ty, tx + c - 1, ty + b - 1], fill=hi)
+        dr.rectangle([tx, ty, tx + b - 1, ty + c - 1], fill=hi)
+    return np.asarray(im) / 255
 
 
 def pixel_holo(holo, fl, line):

@@ -615,7 +615,9 @@ Einige Stile leben von Gebäudehöhen: Hologramm, Holotisch und Cyberspace färb
 
 Deshalb gibt es das Repository [osm-gebaeudehoehen-nrw](https://github.com/elbym/osm-gebaeudehoehen-nrw). Es bereitet einen Import vor, der OSM-Gebäuden die gemessene Höhe aus dem amtlichen 3D-Gebäudemodell LoD2 von Geobasis NRW (Datenlizenz Deutschland – Zero) ergänzt, zuerst für Bielefeld. Die Höhen landen in OSM statt nur in diesen Kacheln, damit alle etwas davon haben. Hochgeladen wird erst nach Abstimmung mit der OSM-Community.
 
-Sind die Höhen in OSM, kommen sie hier mit dem nächsten Geofabrik-Extrakt an: `data/detmold-regbez.mbtiles` löschen und neu rendern.
+Bis dahin kann `make-tiles.py` die vorbereiteten Höhen schon verwenden: die von `lod2_heights.py` erzeugten `.osm`-Dateien nach `data/heights/` legen. Beim nächsten Lauf trägt das Skript ihre `height`-Werte in eine Kopie des Geofabrik-Auszugs ein, nur bei Gebäuden ohne `height` in OSM, und baut `data/<gebiet>.mbtiles` neu (Planetiler, einige Minuten; danach rendern alle Stile neu). Die Höhen stecken dann in `render_height` und stehen allen Stilen zur Verfügung. Benötigt pyosmium (`sudo apt install python3-pyosmium`).
+
+Sind die Höhen in OSM, kommen sie hier mit dem nächsten Geofabrik-Extrakt an: `data/detmold-regbez.mbtiles` löschen und neu rendern. `data/heights/` kann dann weg.
 
 ## Lizenz
 

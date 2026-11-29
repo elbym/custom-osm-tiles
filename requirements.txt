@@ -3,6 +3,7 @@ fonttools>=4.50          # feste Schnitte aus variablen Schriften erzeugen
 numpy>=1.26             # --pixel: Palette, Umrisse, Muster
 pillow>=10               # --pixel: Kacheln zuschneiden, indizierte PNGs schreiben
 scipy>=1.11              # --pixel: Beschriftungen erkennen und ins Pixelraster rücken
+osmium>=4               # nur mit data/heights/*.osm (Gebäudehöhen): Ubuntu sudo apt install python3-pyosmium
 
 # Außerdem nötig, nicht über pip installierbar:
 #   podman                        Container für Planetiler und tileserver-gl
