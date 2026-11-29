@@ -4,7 +4,7 @@
 #   - kalter blaugrauer Stahl, fast schwarze Schatten, entsättigt; Licht nur in Orange/Rotorange (Feuer, Warnleuchten)
 #   - Häuser als Stahlblöcke mit kalter Kante, in den Wänden glimmen Spitzbogenfenster orange
 #   - Nebenstraßen Stahlgrau, Hauptstraßen orange glühend, Autobahn rotorange
-#   - Friedhöfe mit Totenschädeln; Ortsnamen in IM Fell English SC, sonst IM Fell English; Beschriftung kaltweiß, POIs orange
+#   - Friedhöfe mit Totenschädeln; Orts- und Ortsteilnamen in SV Basic Manual Bold, sonst IM Fell English; Beschriftung kaltweiß, POIs orange
 title = "Grimdark"
 category = "nerd"
 mode = "dark"
@@ -118,17 +118,18 @@ text-color = "#5f7f94"
 text-color = "#e8955a"
 text-halo-color = "#0d1216"
 
-# Orte in Kapitälchen (IM Fell English SC, Nutzerwunsch 2026-11-29, vorher Fraktur), Ortsteile gesperrt in Versalien
+# Orte und Ortsteile in SV Basic Manual Bold (Nutzerwunsch 2026-11-29, vorher IM Fell English SC, davor Fraktur), Ortsteile gesperrt in Versalien
 # Ortsnamen gerahmt wie Zeilen auf den Bildschirmen der Vorlage (Nutzerwunsch 2026-11-28): "++ Bielefeld ++",
 # Ortsteile "// MITTE //"; nur die Syntax, Farbe und Schrift bleiben die der Karte (kein Grün, das bleibt im Marker)
 [layout."label_other"]
 text-field = ["concat", "// ", ["coalesce", ["get", "name:de"], ["get", "name"]], " //"]
 text-transform = "uppercase"
 text-letter-spacing = 0.25
+text-font = ["SV Basic Manual Bold", "Noto Sans Regular"]
 [layout."label_village"]
 text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 14, 14, 18, 17, 22]
-text-font = ["IM Fell English SC Regular", "Noto Sans Regular"]
+text-font = ["SV Basic Manual Bold", "Noto Sans Regular"]
 [layout."label_town"]
 icon-image = "plakette"          # Schild mit abgeschrägten Ecken, auf die Textlänge gedehnt
 icon-text-fit = "both"
@@ -138,7 +139,7 @@ text-anchor = "center"
 text-offset = [0, 0]
 text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 11, 18, 14, 23, 17, 30]
-text-font = ["IM Fell English SC Regular", "Noto Sans Regular"]
+text-font = ["SV Basic Manual Bold", "Noto Sans Regular"]
 [layout."label_city"]
 icon-image = "plakette"          # Schild mit abgeschrägten Ecken, auf die Textlänge gedehnt
 icon-text-fit = "both"
@@ -148,7 +149,7 @@ text-anchor = "center"
 text-offset = [0, 0]
 text-field = ["concat", "++ ", ["coalesce", ["get", "name:de"], ["get", "name"]], " ++"]
 text-size = ["interpolate", ["linear"], ["zoom"], 8, 17, 11, 24, 14, 31, 17, 38]
-text-font = ["IM Fell English SC Regular", "Noto Sans Regular"]
+text-font = ["SV Basic Manual Bold", "Noto Sans Regular"]
 
 # Glut und Funken an Fern-, Haupt-, Sekundär- und Tertiärstraßen (die Ringe der Bielefelder Innenstadt sind tertiary) (Nutzerwunsch 2026-11-28): breiter, ganz weicher Glutschein über den Häusern
 # (unter den Fahrbahnen), darüber je Seite eine Spur glühender Punkte mit verschiedenem Abstand, damit sie unregelmäßig wirkt
