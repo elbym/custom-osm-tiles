@@ -1,0 +1,131 @@
+# "Klötzchen 3D Nacht" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-29): dunkles Gegenstück zu Klötzchen 3D =
+# kloetzchen-nacht.toml plus [bricks] iso aus kloetzchen-iso.toml.
+title = "Klötzchen 3D Nacht"
+category = "nerd"
+mode = "dark"
+family = "Klötzchen 3D"
+order = 92
+font = "Departure Mono"
+preview_font = "Maple Mono"
+site_font = "Departure Mono"
+fonts = ["mono"]
+text_scale = 1.1
+hide = ["poi_r20", "road_oneway*"]
+attribution = "Kartenstil: eigene Gestaltung"
+
+[paint."background"]
+background-color = "#12141f"
+background-pattern = "spielfeld"
+[paint."landuse-*"]
+fill-opacity = 0
+[paint."park"]
+fill-color = "#15261e"
+[paint."landcover-*"]
+fill-color = "#15261e"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#182e22"
+[paint."landuse-cemetery"]
+fill-color = "#15261e"
+fill-opacity = 1
+
+[paint."water*"]
+fill-color = "#10253b"
+line-color = "#235a87"
+
+[paint."building"]
+fill-color = "#05060a"
+[paint."building-top"]
+fill-opacity = 1
+fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, "#ff9f40", 2, "#ffd23f", 3, "#3ddc84", 4, "#2ed3e6", 5, "#5b7cff", "#ff6fae"]
+fill-outline-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 7], 0, "#ff5c5c", 1, "#ff9f40", 2, "#ffd23f", 3, "#3ddc84", 4, "#2ed3e6", 5, "#5b7cff", "#ff6fae"]
+fill-translate = ["interpolate", ["linear"], ["zoom"], 14, ["literal", [0, 0]], 16, ["literal", [-2, -2]]]
+
+# Gebäude aus ganzen Steinen (brick_paint(), Nutzerwunsch 2026-11-28, wie die Punkte bei CMYK): weltfestes Raster aus
+# 8-px-Zellen, eine Zelle ist ganz Stein oder leer, Farbe nach OSM-ID, zusammengefasste Blöcke bunt in Zweiersteinen.
+# Die building-Farben oben gelten nur noch ohne Steine (8 Bit, README-Vorschau).
+[bricks]
+colors = ["#ff5c5c", "#ff9f40", "#ffd23f", "#3ddc84", "#2ed3e6", "#5b7cff", "#ff6fae"]
+cell = 8
+full = 16        # unter dieser Zoomstufe halbe Steine je Stufe (z15: 4 px), sonst verschwinden kleine Häuser
+cell_min = 4
+cover = 0.5
+bevel = 1
+light = 0.35
+dark = 0.35
+drop = 2
+shadow = "#05060a"
+shadow_amt = 0.8
+iso = { lean = 0.5, skew = 0.5, level_m = 6, max_px = 48 }   # wie kloetzchen-iso.toml
+
+[paint."*-minor*"]
+line-color = "#3a4060"
+[paint."*-service-track"]
+line-color = "#2a2f45"
+[paint."*-link"]
+line-color = "#545b7e"
+[paint."*-secondary-tertiary*"]
+line-color = "#545b7e"
+[paint."*-primary*"]
+line-color = "#8a93bd"
+[paint."*-trunk*"]
+line-color = "#8a93bd"
+[paint."*-motorway*"]
+line-color = "#ff5c5c"
+[paint."*-casing"]
+line-color = "#0b0c13"
+[paint."highway-area"]
+fill-color = "#23273a"
+fill-outline-color = "#3a4060"
+[paint."aeroway-*"]
+fill-color = "#1b1e2d"
+line-color = "#1b1e2d"
+[paint."*-path"]
+line-color = "#545b7e"
+[paint."*railway*"]
+line-color = "#6b7399"
+
+[paint."*label*"]
+text-color = "#ffd23f"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."label_*"]
+text-color = "#ffd23f"
+[paint."highway-name-*"]
+text-color = "#c3c8de"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#d9be5a"
+text-halo-color = "#12141f"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#5aa9e0"
+[paint."airport"]
+text-color = "#d9be5a"
+text-halo-color = "#12141f"
+
+[patterns]
+spielfeld = { symbol = "gitter", color = "#252a40", bg = "#12141f" }
+
+# >>> Akzent-Beschriftung
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#ff5c5c", ["trunk", "primary"], "#2ed3e6", "#8a93bd"]
+text-halo-color = "#12141f"
+text-halo-width = 1.5
+[paint."highway-name-major"]
+text-color = "#2ed3e6"
+# <<< Akzent-Beschriftung
+
+[marker]
+type = "terminal"
+color = "#ffd23f"
+color2 = "#2ed3e6"
+bg = "#12141f"
+fg = "#e6e9f5"
