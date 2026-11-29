@@ -9,8 +9,8 @@ Stand 2026-11-29 (zweiter Rechner). Diese Datei nach getaner Arbeit löschen.
   inkl. Klötzchen-3D-Render 3 min. In der z14-Kachel der Altstadt liegen die `render_height` jetzt fein verteilt
   bei 1–41 m (statt OMT-Schätzstufen), die Türme sind sichtbar unterschiedlich hoch (1–7 Würfel, < `max_px`).
 
-- `data/heights/bielefeld-5km.osm` (5 km um den Standard-Marker 52.0211/8.5347, 132 LoD2-Kacheln): 47988 neue
-  Höhen, 27 s; ersetzt `altstadt.osm`. Die mbtiles baut der nächste `make-tiles.py`-Lauf damit neu.
+- `data/heights/bielefeld-5km.osm` (5 km um den Standard-Marker 52.0211/8.5347, 132 LoD2-Kacheln): 58014 neue
+  Höhen (lockerere Zuordnung, osm-gebaeudehoehen-nrw `2fffe67`; unklar 13227 -> 2290); ersetzt `altstadt.osm`. Die mbtiles baut der nächste `make-tiles.py`-Lauf damit neu.
 
 ## Offen
 
