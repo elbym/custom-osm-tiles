@@ -60,7 +60,7 @@ Building heights: the height styles (Hologramm, Holotisch, Cyberspace, Stadtlich
 
 **Public site:**
 - `build_site()` reads `site.toml` and renders each style × the fonts of its category into `site/`. Since 2026-11-22 one font per category (Fira Sans / Maple Mono) to halve the render time on the 2-core VM.
-- `exclude` in `site.toml` lists families left off the public preview but kept in the README gallery (user request 2026-11-25: OSM, Americana, Papier, Cupertino, Protomaps, One, Everforest, Gruvbox, Photon Dev; later also Wiki, Kupferstich, Tokyo Night, Catppuccin, Solarized, North, and Marke (2026-11-26), Holotisch and Hologramm (2026-11-27; back on the site 2026-11-28), each with its dark/light variant).
+- `exclude` in `site.toml` lists families left off the public preview but kept in the README gallery (user request 2026-11-25: OSM, Americana, Papier, Cupertino, Protomaps, One, Everforest, Gruvbox, Photon Dev; later also Wiki, Kupferstich, Tokyo Night, Catppuccin, Solarized, North, and Marke (2026-11-26), Holotisch and Hologramm (2026-11-27; back on the site 2026-11-28), Klötzchen and Holotisch again (2026-11-29; Klötzchen 3D stays on), each with its dark/light variant).
 - It deletes `site/` variants that the current `site.toml` no longer produces (old fonts or area), otherwise `variants.js` would list them.
 - It adds `.nojekyll` (`index.html` comes from `write_previews()`).
 - Publish `site/` as an orphan `gh-pages` branch (force-pushed, no history). Never commit tiles to `main`. The Pages limit is 1 GB.
