@@ -167,6 +167,7 @@ paint = { line-color = "#b4401a", line-blur = 0.8, line-width = 1.8, line-offset
 [mini]
 light = "#8a9aa6"
 zenith = 0.55
+bevel = 1.2           # Breite der Slapchop-Kante in Weltpixeln (Standard 2.5, kleiner = härter)
 shadow = 0.45
 glaze = 0.25
 wash = 0.4
@@ -178,8 +179,10 @@ edge_amt = 0.6
 chip = "#d3dbe0"
 chips = 0.18
 scratch = "#c6cfd5"
-scratch_amt = 0.65
+scratch_amt = 0.3
 scratches = 0.45
+brush = 0.55          # gebürstetes Metall: Stärke der Schliffriefen
+brush_angle = 0       # Schliffrichtung in Grad
 rust = "#8a4a22"
 rust_amt = 0.35
 drips = 8

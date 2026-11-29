@@ -1562,7 +1562,7 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     2. Wash: dunkle Säume am Boden um die Häuser (Umgebungsverdeckung) und in den Fugen der Dächer
     3. Drybrush: körniges Metall auf den Kanten zur Lichtseite, Kantenlicht als feine Linie, Chipping: helle Splitter
        mit dunklem Schatten an allen Dachkanten
-    4. Kratzer auf den Dächern, Rost in Fugen und Flecken, Rostlaufspuren nach unten unter den Dachkanten"""
+    4. gebürstetes Metall (Schliffriefen) und Kratzer längs zum Schliff auf den Dächern, Rost in Fugen und Flecken, Rostlaufspuren nach unten unter den Dachkanten"""
     import numpy as np
     from scipy import ndimage
     from PIL import Image, ImageDraw
@@ -1602,21 +1602,26 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     out = out * (1 - shadow * .55)[..., None]
     out = mix(out, cfg.get("chip", "#c3ccd2"), chip.astype(float) * .9)
 
-    # 4. Kratzer: je Weltzelle (24 px) mit Wahrscheinlichkeit scratches ein Strich, nur auf Dächern
-    cell = 24
+    # 4. Gebürstetes Metall (Nutzerwunsch 2026-11-29): feine parallele Schliffriefen in Richtung brush_angle
+    #    (gestrecktes Wertrauschen, quer etwa 1 Bildpixel bei @2x), dazu Kratzer fast parallel zum Schliff
+    a = np.radians(cfg.get("brush_angle", 0))
+    u, v = gx * np.cos(a) + gy * np.sin(a), -gx * np.sin(a) + gy * np.cos(a)
+    br = vnoise(u / 40, v / .6, 361) * .55 + vnoise(u / 9, v / 1.5, 363) * .45
+    out = out * np.where(roof > .5, 1 + (br - .5) * cfg.get("brush", .35), 1)[..., None]
+    cell, spread = 14, cfg.get("scratch_spread", .12)
     sc = Image.new("L", (w, h))
     d = ImageDraw.Draw(sc)
-    for cx in range(int(ox // cell) - 1, int((ox + w / k) // cell) + 1):
-        for cy in range(int(oy // cell) - 1, int((oy + h / k) // cell) + 1):
+    for cx in range(int(ox // cell) - 3, int((ox + w / k) // cell) + 3):
+        for cy in range(int(oy // cell) - 3, int((oy + h / k) // cell) + 3):
             if ihash(cx, cy, 331) > cfg.get("scratches", .35):
                 continue
             px0, py0 = (cx + ihash(cx, cy, 332)) * cell, (cy + ihash(cx, cy, 333)) * cell
-            ang, ln = ihash(cx, cy, 334) * np.pi, 4 + ihash(cx, cy, 335) * 10
+            ang, ln = a + (ihash(cx, cy, 334) - .5) * 2 * spread, 8 + ihash(cx, cy, 335) * 24
             p0 = ((px0 - ox) * k, (py0 - oy) * k)
             p1 = (p0[0] + np.cos(ang) * ln * k, p0[1] + np.sin(ang) * ln * k)
-            d.line([p0, p1], fill=255, width=max(1, round(.5 * k)))
+            d.line([p0, p1], fill=int(140 + ihash(cx, cy, 336) * 115), width=max(1, round(.35 * k)))
     scr = np.asarray(sc, float) / 255 * roof
-    out = out * (1 - np.roll(scr, int(k), 0) * .35)[..., None]
+    out = out * (1 - np.roll(scr, max(1, int(k / 2)), 0) * .25)[..., None]
     out = mix(out, cfg.get("scratch", "#b9c4cb"), scr * cfg.get("scratch_amt", .45))
 
     # Rost: Flecken und Fugen auf den Dächern, Laufspuren nach unten (Süden) unter der Dachunterkante
