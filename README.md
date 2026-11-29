@@ -520,6 +520,7 @@ streets = "450"    # optional: eigener Schnitt für Straßennamen (muss oben als
 | TeX Gyre Heros | sans | GUST Font License |
 | Literata, IM Fell English | serif | OFL |
 | IM Fell English SC | smallcaps (nur Ortsnamen in Grimdark) | OFL |
+| SV Basic Manual | marker (nur Marker in Grimdark; Johan Winge, Überarbeitung [twosixfoursix](https://github.com/twosixfoursix/sv-basic-manual-resurrected)) | CC0 1.0 |
 | TeX Gyre Schola | serif | GUST Font License |
 | UnifrakturMaguntia | blackletter (nur Ortsnamen in Historisch/Kupferstich) | OFL |
 | Kalam | display (nur Anime) | OFL |

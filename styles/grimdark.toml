@@ -227,7 +227,7 @@ text-color = "#ff9a4a"
 [marker]
 type = "bubble"
 look = "cogitator"
-font = "Departure Mono"
+font = "SV Basic Manual"
 color = "#ff7a1a"
 color2 = "#2c6a1a"
 bg = "#06120a"

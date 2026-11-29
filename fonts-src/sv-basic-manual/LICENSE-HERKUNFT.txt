@@ -1,0 +1,8 @@
+SV Basic Manual, Version 1.1.0
+Original: Johan Winge (https://github.com/alatius)
+Überarbeitung "Resurrected": https://github.com/twosixfoursix/sv-basic-manual-resurrected (Release v1.1.0,
+sv_basic_manual_v1100.ttf, sha256 a192163c9982cdde2eb05c9c19c1a3bf25ecf88c3b9ec52562370c764c205472)
+
+Das Repository steht unter CC0 1.0 (siehe LICENSE). Sein README sagt: alle Rechte liegen beim ursprünglichen
+Autor, und wer die Schrift nutzt, soll ihm einen Link auf eine kostenlose Kopie des Werks schicken
+(johan.winge@telia.com).

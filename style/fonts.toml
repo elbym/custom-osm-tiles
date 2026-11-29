@@ -149,6 +149,12 @@ Regular = { file = "fantasque-sans-mono/FantasqueSansMono-Regular.ttf" }
 Bold    = { file = "fantasque-sans-mono/FantasqueSansMono-Bold.ttf" }
 Italic  = { file = "fantasque-sans-mono/FantasqueSansMono-Italic.ttf" }
 
+["SV Basic Manual"]   # Schreibmaschinen-Monospace (Johan Winge, Überarbeitung twosixfoursix, CC0); nur Grimdark-Marker; ein Schnitt
+group = "marker"
+Regular = { file = "sv-basic-manual/sv_basic_manual_v1100.ttf" }
+Bold    = { file = "sv-basic-manual/sv_basic_manual_v1100.ttf" }
+Italic  = { file = "sv-basic-manual/sv_basic_manual_v1100.ttf" }
+
 ["Departure Mono"]   # Pixelschrift mit Kleinbuchstaben (MIT), Raster 50 von 550 Einheiten
 grid = 11
 group = "pixel"
