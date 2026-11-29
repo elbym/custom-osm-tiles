@@ -22,7 +22,25 @@ WORKERS = 4   # gleichzeitige Kachel-Anfragen; gemessen: mehr bremst (Rendern + 
 # mit den Kernen (4 Threads = 4,1× auf 4 Kernen), daher dort so viele Threads wie Kerne. ~240 MB je Kachel gleichzeitig.
 # Nicht mehr als Kerne (bis 2026-11-27 mindestens 4): auf ionos (2 vCPU, 3,8 GB ohne Swap) Cyberspace 154 z16-Retina-
 # Kacheln mit 2 Threads 249 s / 0,9 GB, mit 3 Threads 282 s / 1,05 GB. Überschreibbar mit der Umgebungsvariable POST_WORKERS.
-POST_WORKERS = int(os.environ.get("POST_WORKERS") or os.cpu_count() or 1)
+CORES = os.cpu_count() or 1
+
+
+def free_mb():
+    """Gerade verfügbarer Arbeitsspeicher in MB (MemAvailable), None wenn unbekannt (kein Linux)."""
+    try:
+        return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) // 1024
+    except (OSError, TypeError):
+        return None
+
+
+def by_memory(per_mb, reserve_mb=1000):
+    """So viele gleichzeitige Arbeiter wie Kerne, aber nur so viele, wie bei per_mb MB je Arbeiter in den freien Speicher
+    minus reserve_mb passen (Nutzerwunsch 2026-11-29: wenig Speicher -> kleine Pools), mindestens 1."""
+    m = free_mb()
+    return CORES if m is None else max(1, min(CORES, (m - reserve_mb) // per_mb))
+
+
+POST_WORKERS = int(os.environ.get("POST_WORKERS") or by_memory(300))  # ~240 MB je Kachel in Arbeit, gemessen
 
 
 def tile(lat, lon, z):
@@ -1059,11 +1077,19 @@ def tileserver(style, tag, mb):
     """tileserver-gl mit diesem Stil starten; liefert die Basis-URL, stoppt den Container danach."""
     built = DATA / f"style-{tag}.json"
     built.write_text(json.dumps(style, ensure_ascii=False))
+    # Renderer-Pools je Start nach freiem Speicher (gemessen 2026-11-29 auf ionos, Stadtlichter z16 @2x: ~170 MB Grundlast
+    # + ~25 MB je Renderer; 100 MB angesetzt, weil der Speicher über lange Läufe wächst). Mehr Renderer als Kerne
+    # brachten nichts (8 statt 2 auf 2 Kernen: 2,3 statt 1,6 s). Feste 4/4/2 hatten --site auf ionos in OOM getrieben.
+    n = by_memory(100)
+    cfg = json.loads((ROOT / "style" / "config.json").read_text())
+    cfg["options"]["minRendererPoolSizes"] = cfg["options"]["maxRendererPoolSizes"] = [n, n, max(1, n // 2)]
+    conf = DATA / f"config-{tag}.json"
+    conf.write_text(json.dumps(cfg))
     name = f"tiles-{PORT}"
     run("podman", "run", "-d", "--rm", "--replace", "--name", name,  # --replace: Rest eines abgebrochenen Laufs
         "-p", f"127.0.0.1:{PORT}:8080",
         "-v", f"{ROOT / 'style'}:/data:Z", "-v", f"{mb}:/data/tiles.mbtiles:ro,Z",
-        "-v", f"{built}:/data/style.json:ro,Z",
+        "-v", f"{built}:/data/style.json:ro,Z", "-v", f"{conf}:/data/config.json:ro,Z",
         TILESERVER, "--config", "/data/config.json")
     try:
         for _ in range(300):  # bis 60 s; Start dauert meist < 1 s
