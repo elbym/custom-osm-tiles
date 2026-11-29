@@ -1,10 +1,10 @@
 # "Cyberspace" (Arbeitstitel, Entwurf, Nutzerwunsch 2026-11-27): das Beste aus Holotisch und Hologramm, gewürzt mit
 # Cyberpunk-Romanen der 80er/90er (nur Motive, keine Namen, Figuren oder Zitate):
 #   - aus Holotisch: Geländeraster mit Differenz-Wolken, Partikeln und Leuchtknoten (in der Stadt flach); Gebäude mit
-#     Farbe nach Höhe, unten durchsichtig, oben leuchtend; Haltestellen als Lichtknoten
+#     unten durchsichtig, oben leuchtend; Haltestellen als Lichtknoten
 #   - aus Hologramm: gestapelte Scheiben mit Neigung, Scanlinien, etwas Glitch, leichter Farbversatz (aberration 1)
 #   - Datenraum: fast schwarzer Grund mit Rauschen wie ein toter Fernsehkanal (terrain static) und CRT-Overlay;
-#     niedrige Häuser violett/blau, hohe als eisweiße Datentürme
+#     Gebäude irisierend wie Hologramm, hohe deckender als Datentürme
 #   - Metaversum: Hauptstraßen als leuchtende Neon-Straße in Magenta, Bahnlinien als helle Einschienenbahn
 #   - Unterschied zu Bluecron (Petrol, Drahtgitter-Dächer, kein Raster) und Neon Cyberpunk (keine Gebäude-Volumen)
 title = "Cyberspace"
@@ -149,18 +149,19 @@ filter = ["in", ["get", "class"], ["literal", ["bus", "railway", "tram"]]]
 minzoom = 14
 paint = { circle-color = "#ffffff", circle-radius = 2, circle-stroke-color = "#ff3fa8", circle-stroke-width = 1.2 }
 
-# >>> Gebäude-Durchgang (holo_light(), Regler siehe hologramm.toml/holotisch.toml): Farbe nach Höhe wie Holotisch
-# (violett -> blau -> cyan -> Eisweiß bis hmax m), unten durchsichtig (edge_low), oben deckend (fill_top), Schein;
+# >>> Gebäude-Durchgang (holo_light(), Regler siehe hologramm.toml/holotisch.toml): irisierende Farben
+# wie Hologramm (Farbkreis IRIS), unten durchsichtig (edge_low), oben deckend (fill_top), Schein;
 # dazu von Hologramm Glitch und Farbversatz
 [holo]
-by = "height"
-colors = ["#3a2a8a", "#2a5fd0", "#20b8e8", "#7ff0ff", "#e8ffff"]
-hmax = 40
+# irisierend wie Hologramm (Farbkreis IRIS, Nutzerwunsch 2026-11-29; vorher by = "height" violett → eisweiß)
+hmax = 40   # nur noch für fill_top
+period = 30
+slice_shift = 0.22
 slices = 8
 lean = 1.0
 angle = 12
 spread = 20
-shimmer = 0.6
+shimmer = 0.8
 fill = 0.02
 fill_top = 8
 fringe = 1000
