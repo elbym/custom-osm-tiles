@@ -43,6 +43,8 @@ Unentschlossen? Alle Stile nebeneinander: **[Live-Vorschau](https://elbym.github
 13. [Gebäudehöhen](#gebäudehöhen)
 14. [Lizenz](#lizenz)
 
+Alle Symbole, Muster und Figuren auf einen Blick: **[Sprite-Übersicht](docs/sprites.md)**.
+
 ## Vorschau
 
 Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bielefeld auf Zoom 12. Erzeugt mit `./make-tiles.py --readme-previews` (je Stil ein 512×512-Bild ohne Marker nach `docs/previews/`, dazu je Kategorie eine Collage und dieser Abschnitt). Ein Klick auf einen Namen öffnet das Einzelbild.
@@ -466,6 +468,7 @@ line-color = "#e892a2"
 - Kreis in einer dezenten Variante der Akzentfarbe des Stils, Symbol in seiner POI-Farbe.
 - Die Strichstärke folgt der Schrift: Mono fett, Serif leicht, sonst normal.
 - Zuordnung in `style/icons.toml`.
+- Alle Symbole, Muster und Figuren als Bildübersicht: [docs/sprites.md](docs/sprites.md).
 - Motive, die Phosphor fehlen (Riesenrad, Hubschrauber, Obelisk, Rutsche, Vulkan, Elefant, Amphore, Staudamm), sind im Phosphor-Stil nachgezeichnet (`vendor/phosphor-extra/`).
 
 ### Farbregeln

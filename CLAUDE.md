@@ -22,6 +22,7 @@ npm install && npm run css                             # rebuild vendor/streifen
 ./make-tiles.py --readme-previews                      # docs/previews/<style>.png: 512×512, z12, no marker (README gallery, ~30 s)
 ./make-tiles.py --reindex [--label "Firma"]            # rewrite all out/*/index.html from template + styles, no rendering
 tools/gen_figures.py                                   # redraw all vendor/figures/<figur>/<pose>.svg (Anime figures)
+tools/gen_sprite_docs.py                               # docs/sprites/*.png contact sheets for docs/sprites.md (POI icons, patterns, figures, Grimdark seals; ~5 s); rerun after changing any of them
 tools/gen_stickers.py                                  # WhatsApp stickers from the Anime/Island figures -> stickers/ (gitignored, ~2 min)
 tools/gen_marke.py "#c0392b" kunde [--title X]        # brand style from one colour -> styles/kunde.toml + kunde-dark.toml; --check = self-test
 ```
