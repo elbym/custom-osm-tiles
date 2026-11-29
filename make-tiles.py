@@ -983,7 +983,7 @@ def seal_svg(cx, cy, d, pr, b, body, key):
                f'<circle cx="{cx - 0.3 * u:.2f}" cy="{cy - 0.3 * u:.2f}" r="{ri:.2f}" fill="none" stroke="{dark}" stroke-width="{0.6 * u}"/>'
                f'<circle cx="{cx + 0.3 * u:.2f}" cy="{cy + 0.3 * u:.2f}" r="{ri:.2f}" fill="none" stroke="{light}" stroke-width="{0.5 * u}"/>'
                f'<circle cx="{cx}" cy="{cy}" r="{ri:.2f}" fill="{hx(wax, 0.15, 0)}"/>'
-               + glyph(0.5 * u, dark) + glyph(-0.3 * u, light) + glyph(0, wax)
+               + glyph(0.6 * u, hx(wax, 0.75, 0)) + glyph(0, b.get("glyph", b["parchment"]))  # ponytail: Symbol hell statt Wachs auf Wachs, sonst unlesbar (Nutzer 2026-11-29)
                + f'<ellipse cx="{cx - R * 0.45:.2f}" cy="{cy - R * 0.5:.2f}" rx="{R * 0.28:.2f}" ry="{R * 0.14:.2f}" '
                f'transform="rotate(-35 {cx - R * 0.45:.2f} {cy - R * 0.5:.2f})" fill="#fff" fill-opacity="0.45"/>')
     return "".join(out)
