@@ -1659,7 +1659,11 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     #    (gestrecktes Wertrauschen, quer etwa 1 Bildpixel bei @2x), dazu Kratzer fast parallel zum Schliff
     a = np.radians(cfg.get("brush_angle", 0))
     u, v = gx * np.cos(a) + gy * np.sin(a), -gx * np.sin(a) + gy * np.cos(a)
-    br = vnoise(u / 40, v / .6, 361) * .55 + vnoise(u / 9, v / 1.5, 363) * .45
+    # Riefen quer mindestens 1 Weltpixel (2 Bildpixel @2x) und lang, sonst kippen sie in Treppen (Nutzer 2026-11-30:
+    # "zu pixelig"); danach quer leicht weichgezeichnet
+    br = vnoise(u / 90, v / 1.0, 361) * .6 + vnoise(u / 30, v / 2.2, 363) * .4
+    if a == 0:  # ponytail: Weichzeichnen nur für waagerechten Schliff, beide Grimdark-Stile nutzen 0
+        br = ndimage.gaussian_filter(br, (.35 * k, 1.5 * k))
     out = out * np.where(roof > .5, 1 + (br - .5) * cfg.get("brush", .35), 1)[..., None]
     cell, spread = 14, cfg.get("scratch_spread", .12)
     sc = Image.new("L", (w, h))

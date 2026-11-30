@@ -11,6 +11,7 @@ preview_font = "Maple Mono"
 site_font = "IM Fell English"
 fonts = ["serif"]
 text_scale = 1.15
+colors = 64   # gebürstetes Metall: bei 32 Farben zerfielen die Schliffriefen in Treppen
 hide = ["poi_r20", "road_oneway*"]
 overlay = "kathedrale"   # Eckbeschläge mit Kerzen als CSS-Ebene im Browser
 attribution = "Kartenstil: eigene Gestaltung"
