@@ -436,7 +436,7 @@ Was sich bewegt, steckt nicht in den Kacheln, sondern liegt im Browser als eigen
 
 ```toml
 [anim]
-candles = { count = 3, scale = 1, light = 0.8 }   # Kerzen von candles() als pixelfx-Kerzen (in den Kacheln bleibt nur der Schein)
+candles = { count = 3, scale = 1, motes = 0 }   # Kerzen von candles() als pixelfx-Kerzen (in den Kacheln bleibt nur der Schein), motes = 0: ohne schwebende Lichtpartikel
 clouds = { count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacity = 0.6, shadow = 0.14 }
 ```
 

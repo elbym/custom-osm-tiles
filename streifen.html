@@ -292,6 +292,7 @@ const overlays = strips.map(([, v]) => {
   if (!v?.[1].overlay) return null;
   const el = Object.assign(document.createElement('div'), { className: 'ov-' + v[1].overlay });
   el.style.setProperty('--glow', v[1].marker?.color);
+  window.animFrame?.(el, v[1]);   // kathedrale: animierte Kerzen im Rahmen (vendor/anim.js)
   return document.body.insertBefore(el, document.getElementById('titles'));
 });
 // Marker im Stil des mittleren Streifens (dort liegt er beim Öffnen)

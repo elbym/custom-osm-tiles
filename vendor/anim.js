@@ -29,8 +29,41 @@ function mapAnim(map, c, pane) {
   if (a.candles?.points?.length && window.pixelfx)
     out.push(animCandles(map, { ...a.candles, points: a.candles.points.filter(p => box.contains(p)) }, sub(pane + '-kerzen', 10)));
   if (a.clouds) out.push(animClouds(map, a.clouds, c.bounds, sub(pane + '-wolken', 11)));
-  if (out.length && !animLast) { animLast = performance.now() - 1000; requestAnimationFrame(animTick); }
+  if (out.length) animStart();
   return out;
+}
+function animStart() { if (!animLast) { animLast = performance.now() - 1000; requestAnimationFrame(animTick); } }
+
+// Kerzen im Rahmen von overlay = "kathedrale" (Nutzerwunsch 2026-11-30, ersetzt die gezeichneten im Eck-SVG): je drei
+// pixelfx-Kerzen oben links und gespiegelt oben rechts, vor der oberen Eisenplatte. el = Overlay-Element (template.html:
+// #map, streifen.html: das zugeschnittene .ov-kathedrale), Farben und motes aus [anim] candles. Ohne [anim] (8 Bit) keine.
+function animFrame(el, c) {
+  const cfg = c.anim?.candles, P = window.pixelfx;
+  if (c.overlay !== 'kathedrale' || !cfg || !P) return;
+  const W = 96, H = 84, OX = 48, OY = 70, FOOT = [65, 44];   // Fußpunkt der mittleren Kerze im 150-px-Eck (CSS-Pixel)
+  const opts = {};
+  for (const k of ['palette', 'root', 'wax', 'brass', 'motes']) if (k in cfg) opts[k] = cfg[k];
+  const items = ['left', 'right'].map((side, k) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    cv.style.cssText = `position:absolute;top:${FOOT[1] - OY}px;${side}:${FOOT[0] - OX}px;width:${W}px;height:${H}px;z-index:651;`
+      + `pointer-events:none;image-rendering:pixelated${side === 'right' ? ';transform:scaleX(-1)' : ''}`;
+    el.appendChild(cv);
+    const fx = [[-10, -3], [10, -2], [0, 2]].map(([dx, dy], j) => {
+      const f = P.createFx(P.candle, { ...opts, x: OX + dx, y: OY + dy, seed: 7 + j * 13 + k * 5 });
+      f.update(animRand(k + 50, j) * 4);
+      return f;
+    });
+    return { cv, ctx: cv.getContext('2d'), frame: P.createFrame(W, H), img: new ImageData(W, H), fx };
+  });
+  const draw = dt => items.forEach(it => {
+    P.clearFrame(it.frame);
+    for (const f of it.fx) { f.update(dt); f.draw(it.frame); }
+    P.composite(it.frame, it.img.data, null);
+    it.ctx.putImageData(it.img, 0, 0);
+  });
+  draw(0);
+  ANIM_ITEMS.push({ live: () => items[0].cv.offsetParent !== null, step: draw });   // verborgener Streifen: nicht zeichnen
+  animStart();
 }
 
 // Kerzengruppe je Platz: bis zu drei pixelfx-Kerzen (verschiedene Samen, die mittlere vorn) in einem kleinen Canvas,
@@ -41,7 +74,7 @@ function animCandles(map, cfg, pane) {
   const from = cfg.minzoom ?? 15;
   const scale = z => z < from ? 0 : (cfg.scale ?? 1) * 2 ** ((z - 16) / 2);   // wächst mit dem Zoom wie das alte Symbol
   const opts = {};
-  for (const k of ['palette', 'root', 'wax', 'brass', 'light']) if (k in cfg) opts[k] = cfg[k];
+  for (const k of ['palette', 'root', 'wax', 'brass', 'motes']) if (k in cfg) opts[k] = cfg[k];
   const group = L.layerGroup(), items = [];
   cfg.points.forEach(([lat, lon], k) => {
     const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
