@@ -148,6 +148,7 @@ size = 64        # px im Sprite (Standard 48): Schuppen und Schraffur brauchen P
 line = 1.1       # feine Holzschnitt-Kontur statt der kräftigen Comic-Kontur (Standard 2)
 rim = 5          # heller Rand für Lesbarkeit auf der Karte (Standard 7)
 areas = ["water", "farmland", "wetland"]   # außer Grün auch hier; im Wasser stehen nur Wasserwesen
+feuer = ["lindwurm", "flugdrache"]   # an ihrem Ort (Burg, Ruine, Aussicht) mit offenem Maul (Pose faucht); Feuer: [anim] breath
 
 # Wesen passend zum Ort (OpenMapTiles-Klassen/Unterklassen aus poi, landuse, landcover; water = Wasserfläche).
 # Basilisk und Wolpertinger ohne Ort: sie füllen die übrigen Zellen.
@@ -166,3 +167,9 @@ areas = ["water", "farmland", "wetland"]   # außer Grün auch hier; im Wasser s
 "irrlicht" = ["cemetery", "wetland", "bog", "marsh"]
 "froschkoenig" = ["fountain", "wetland"]
 "kornwolf" = ["farmland"]
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-12-01): Drachen an Burg, Ruine und Aussichtspunkt speien
+# pixelfx-Feuer in Stößen. every = Sekunden zwischen zwei Stößen (±20 %), burst = Dauer, scale = Feuergröße,
+# palette = 9 Töne von dunkel nach hell (gedämpftes Zinnober wie das Handkolorit statt des grellen Originals).
+[anim]
+breath = { every = 12, burst = 2.2, scale = 0.4, palette = ["#3a1a12", "#6e2416", "#a8321f", "#d0502a", "#e2763a", "#eda04f", "#f3c46e", "#f8e2a4", "#fff6dc"] }

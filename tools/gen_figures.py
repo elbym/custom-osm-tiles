@@ -753,11 +753,11 @@ def lhead(c, x, y, a=0, open_=True, eye=True, flame=False, horns=True, fl_scale=
 
 def lindwurm(c, pose):
     """Lindwurm wie im Wappen: flügelloser Schlangenleib, zwei Vorderbeine mit Klauen."""
-    if pose == "speit":   # aufgerichtet im S, Feuer aus dem Maul (Wappenhaltung)
+    if pose in ("speit", "faucht"):   # aufgerichtet im S, Feuer aus dem Maul (Wappenhaltung); faucht: Maul offen, Feuer im Browser (anim.js)
         pts = [(26, 16), (19, 22), (20, 32), (30, 37), (43, 35), (51, 43), (46, 53), (33, 56), (19, 58), (8, 56), (5, 51), (9, 49)]
         ws = [8, 10, 12, 13.5, 14, 13, 11, 8.5, 6, 4, 2.5, 1.5]
         return (creature(c, pts, ws, behind=[leg(c, [(39, 39), (31, 49), (24, 54)], 10)], front=[leg(c, [(25, 33), (17, 39), (10, 40)], -10)])
-                + lhead(c, 24, 16, -12, open_=True, flame=True))
+                + lhead(c, 24, 16, -12, open_=True, flame=pose == "speit"))
     if pose == "kriecht":   # flach in Wellen, Zunge
         pts = [(36, 38), (28, 41), (20, 47), (12, 46), (7, 50), (8, 55), (14, 57), (25, 56), (32, 58)]
         ws = [8, 10.5, 11.5, 10.5, 9, 7, 5, 2.8, 1.2]
@@ -829,8 +829,8 @@ def flugdrache(c, pose):
     body = creature(k, pts, ws, behind=[leg(k, [(31, 38), (33, 46), (31, 51), (35, 57)], 180, ws=lw), leg(k, [(20, 38), (17, 45), (21, 51), (24, 57)], 180, ws=lw)],
                     front=[leg(k, [(35, 37), (39, 45), (37, 51), (42, 57)], 180, ws=lw), leg(k, [(16, 37), (11, 44), (15, 51), (17, 57)], 180, ws=lw)],
                     extra=spots(pts[3:], ws[3:], c["red"]))
-    if pose == "speit":
-        return far + body + near + lhead(k, 39, 23, 18, open_=True, flame=True, fl_scale=0.55)
+    if pose in ("speit", "faucht"):
+        return far + body + near + lhead(k, 39, 23, 18, open_=True, flame=pose == "speit", fl_scale=0.55)
     return far + body + near + lhead(k, 39, 23, -14, open_=False)
 
 def ghead(c, x, y, a=0, open_=False):
@@ -1204,8 +1204,8 @@ def wolpertinger(c, pose):
             + f'<g transform="translate(-1 -8)">{antler}</g></g>')
     return tail + f'<g transform="translate(24 40)">{wing}</g>' + body + belly + feet + head
 
-FABEL = {"lindwurm": (lindwurm, ("ruht", "kriecht", "speit"), "Lindwurm (Wappentier und Sagenwesen)"),
-         "flugdrache": (flugdrache, ("steht", "speit", "fliegt"), "Geflügelter Drache (nach kolorierten Holzschnitten des 16. Jh.)"),
+FABEL = {"lindwurm": (lindwurm, ("ruht", "kriecht", "speit", "faucht"), "Lindwurm (Wappentier und Sagenwesen)"),
+         "flugdrache": (flugdrache, ("steht", "speit", "fliegt", "faucht"), "Geflügelter Drache (nach kolorierten Holzschnitten des 16. Jh.)"),
          "greif": (greif, ("sitzt", "schreit", "fliegt"), "Greif (Wappentier)"),
          "einhorn": (einhorn, ("steht", "steigt", "grast"), "Einhorn (Wappentier)"),
          "seeschlange": (seeschlange, ("taucht", "speit", "ringelt"), "Seeschlange (nach alten Seekarten)"),

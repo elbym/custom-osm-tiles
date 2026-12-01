@@ -130,6 +130,8 @@ Einige Stile zeigen kleine Figuren auf der Karte: Anime, Island und die historis
 
 **Figuren (16):** Lindwurm, geflügelter Drache, Greif, Einhorn, Seeschlange, Nixe, Wassermann, Waldschrat, Roggenmuhme, Zwerg, Gespenst, Irrlicht, Froschkönig, Kornwolf, Basilisk, Wolpertinger.
 
+**Drachenfeuer (2026-12-01):** Lindwurm und geflügelter Drache haben die Pose `faucht` (Maul offen, ohne gemalte Flamme). Sie kommt nur, wenn der Stil `[figures] feuer` setzt (Historisch): für Drachen an ihrem Ort immer (dann 90 m statt 35 m neben dem POI und von ihm abgewandt), sonst für zwei von dreien; das Feuer zeichnet der Browser mit pixelfx. Die Maulposition steht in `FIG_MAUL` in `make-tiles.py`: nach Änderungen an Kopf oder Haltung in `tools/gen_figures.py` dort nachziehen.
+
 **Farbfassungen:**
 
 | Fassung | Stil | Farben |

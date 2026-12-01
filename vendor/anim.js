@@ -3,6 +3,7 @@
 // Module von file:// nicht lädt. Gemeinsam für template.html (eine Karte) und streifen.html (je Streifen eine Pane).
 //   mapAnim(map, c, pane) -> [Leaflet-Ebenen]; c = Variantenkonfiguration mit c.anim aus make-tiles.py
 //   candles: pixelfx fire/candle (vendor/pixelfx.js) an den Kerzenplätzen aus candles() in make-tiles.py
+//   breath:  pixelfx fire/fire-breath am Maul der Drachen mit feuer (figures() in make-tiles.py), in Stößen
 //   clouds:  weiche Wolken (CSS-Verläufe) oder mit pixel = true pixelfx-Pixelwolken (src/fx/wolken.js), treiben mit
 //            dem Wind über den Kartenausschnitt, Schatten am Boden
 // Ruhig bei prefers-reduced-motion (ein Standbild), keine Arbeit in verborgenen Tabs (requestAnimationFrame ruht).
@@ -29,6 +30,8 @@ function mapAnim(map, c, pane) {
   const sub = (name, z) => { const p = map.getPane(name) || map.createPane(name, map.getPane(pane)); p.style.zIndex = z; return name; };
   if (a.candles?.points?.length && window.pixelfx)
     out.push(animCandles(map, { ...a.candles, points: a.candles.points.filter(p => box.contains(p)) }, sub(pane + '-kerzen', 10)));
+  if (a.breath?.points?.length && window.pixelfx)
+    out.push(animBreath(map, { ...a.breath, points: a.breath.points.filter(p => box.contains(p.slice(0, 2))) }, sub(pane + '-feuer', 10)));
   if (a.clouds) out.push(animClouds(map, a.clouds, c.bounds, sub(pane + '-wolken', 11)));
   if (out.length) animStart();
   return out;
@@ -109,6 +112,57 @@ function animCandles(map, cfg, pane) {
   map.on('zoomend', size);
   ANIM_ITEMS.push({
     live: () => map.hasLayer(group) && scale(map.getZoom()) > 0,
+    step: dt => { const b = map.getBounds().pad(0.1); for (const it of items) if (b.contains(it.m.getLatLng())) draw(it, dt); },
+  });
+  return group;
+}
+
+// Drachenfeuer (Historisch, Nutzerwunsch 2026-12-01): Drachen mit feuer stehen in Pose faucht (Maul offen, ohne gemalte
+// Flamme) in den Kacheln; hier speit je einer alle every Sekunden (±20 %) für burst Sekunden pixelfx fire-breath, ein- und
+// ausgeblendet. points: [lat, lon, Maul x, y (64er-Zeichnung), Grad, gespiegelt]; unit = Sprite-px je Zeichnungseinheit.
+// Die Figurgröße folgt icon-size der Ebene figures in make-tiles.py (Stilzoom = Leaflet-Zoom − 1): dort mit ändern.
+function animBreath(map, cfg, pane) {
+  const P = window.pixelfx, W = 176, H = 140, OX = 14, OY = 70;   // Rahmen, Ursprung = Maul
+  const every = cfg.every ?? 8, burst = cfg.burst ?? 2.2, unit = cfg.unit ?? 1;
+  const icon = z => { const s = z - 1; return s <= 14 ? .55 : s <= 16 ? .55 + (s - 14) * .15 : Math.min(1, .85 + (s - 16) * .15); };
+  const opts = {};
+  for (const k of ['palette', 'spread', 'speed']) if (k in cfg) opts[k] = cfg[k];
+  const group = L.layerGroup(), items = [];
+  cfg.points.forEach(([lat, lon, mx, my, deg, flip], k) => {
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    cv.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated' + (flip ? ';transform:scaleX(-1)' : '');
+    const fx = P.createFx(P.breath, { ...opts, x: OX, y: OY, angle: deg * Math.PI / 180, seed: 1 + Math.floor(animRand(k, 3) * 97) });
+    const m = L.marker([lat, lon], { pane, interactive: false, keyboard: false,
+      icon: L.divIcon({ className: '', html: cv, iconSize: [W, H], iconAnchor: [0, 0] }) });
+    items.push({ m, cv, mx, my, flip, fx, ctx: cv.getContext('2d'), frame: P.createFrame(W, H), img: new ImageData(W, H),
+                 per: every * (0.8 + 0.4 * animRand(k, 5)), ph: animRand(k, 6) });
+    group.addLayer(m);
+  });
+  const size = () => {   // Maul relativ zum Ankerpunkt der Figur (unten Mitte), Feuer cfg.scale CSS-Pixel je Rahmenpixel × Figurgröße
+    const s = icon(map.getZoom()) * unit, k = (cfg.scale ?? 0.4) * s;
+    for (const it of items) {
+      const el = it.m.getElement();
+      if (!el) continue;
+      const dx = (it.mx - 32) * s * (it.flip ? -1 : 1), dy = (it.my - 64) * s;
+      Object.assign(el.style, { width: W * k + 'px', height: H * k + 'px', marginTop: dy - OY * k + 'px',
+                                marginLeft: (it.flip ? dx - (W - OX) * k : dx - OX * k) + 'px' });
+    }
+  };
+  const draw = (it, dt) => {
+    const t = performance.now() / 1000, c = (t / it.per + it.ph) % 1 * it.per;   // Sekunden im eigenen Takt
+    const a = ANIM_STILL ? 1 : Math.max(0, Math.min(1, c / .25, (burst - c) / .4));
+    it.cv.style.opacity = a;
+    if (!a) return;
+    it.fx.update(dt);
+    P.clearFrame(it.frame);
+    it.fx.draw(it.frame);
+    P.composite(it.frame, it.img.data, null);
+    it.ctx.putImageData(it.img, 0, 0);
+  };
+  group.on('add', () => { size(); items.forEach(it => draw(it, 0)); });
+  map.on('zoomend', size);
+  ANIM_ITEMS.push({
+    live: () => map.hasLayer(group),
     step: dt => { const b = map.getBounds().pad(0.1); for (const it of items) if (b.contains(it.m.getLatLng())) draw(it, dt); },
   });
   return group;

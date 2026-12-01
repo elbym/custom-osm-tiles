@@ -442,7 +442,8 @@ clouds = { count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacit
 
 - **Kerzen:** bis zu drei Kerzen je Platz; `wax` und `brass` sind Farbrampen für Wachs und Schale.
 - **Wolken:** `size` in Metern, `wind` in m/s, `dir` in Grad (0 = Nord); `shadow` ist die Deckkraft des Bodenschattens, `lift` sein Versatz in Metern Richtung `shadow_dir`. Mit `pixel = true` sind es Pixel-Art-Wolken nach pixelfx (`palette`: 8 Töne von dunkel nach hell), sonst weiche Verläufe.
-- Bisher in Grimdark (Kerzen, Rauch), Anime (Pixelwolken) und Island (Wolken).
+- **Drachenfeuer:** `breath = { every, burst, scale, palette }`. Drachen, die `[figures] feuer` nennt, stehen mit offenem Maul (an Burg, Ruine und Aussichtspunkt immer, sonst zwei von dreien) und speien alle `every` Sekunden für `burst` Sekunden pixelfx-Feuer.
+- Bisher in Grimdark (Kerzen, Rauch), Historisch (Drachenfeuer), Anime (Pixelwolken) und Island (Wolken).
 - Wer „Bewegung reduzieren“ eingestellt hat, sieht ein Standbild. In 8 Bit gibt es keine Animationen.
 - `[anim]` zählt nicht zum Fingerabdruck der Kacheln: Eine Änderung dort schreibt beim nächsten Lauf nur die Konfiguration neu und rendert nichts.
 

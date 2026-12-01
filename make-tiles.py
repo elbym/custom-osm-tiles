@@ -273,7 +273,7 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
     figs = fspec and {"names": fspec["names"], "ink": fspec.get("ink", accent),
                       "sticker": fspec.get("sticker", t.get("marker", {}).get("bg", "#ffffff")),
                       "size": fspec.get("size", FIG), "line": fspec.get("line", 2), "rim": fspec.get("rim", 7),
-                      "poses": fspec.get("poses")}
+                      "poses": fspec.get("poses"), **({"feuer": fspec["feuer"]} if fspec.get("feuer") else {})}
     weight = {"mono": "bold", "pixel": "bold", "serif": "light"}.get(fcfg.get("group"), "regular")
     s["sprite"] = poi_sprite(weight, p["background"]["background-color"], accent, p["poi_*"]["text-color"],
                              t.get("mode") == "dark", t.get("patterns"), figs, t.get("poi_badge"))
@@ -295,7 +295,7 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
         candles(s, figs_at[1], figs_at[0], **t["candles"], symbol=pixel or not t.get("anim", {}).get("candles"))
     if fspec and figs_at:
         figures(s, figs_at[1], figs_at[0], fspec["names"], fspec.get("places"), fspec.get("density", 0.45),
-                fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"))
+                fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"), fspec.get("feuer", ()))
     if t.get("old_railways") and center:
         old_railways(s, center)
     if t.get("graticule") and center:
@@ -482,12 +482,19 @@ FIG = 48     # Figuren im Sprite: FIG × FIG px (je pixelRatio; figures.size im 
 FIG_CELL = (0.004, 0.006)  # Raster für Figuren in Grad (Breite, Länge), ~450 × 410 m bei 52° N
 
 
-def fig_poses(name, only=None):
+FIG_FIRE = "faucht"   # Drachenpose mit offenem Maul ohne gemalte Flamme; das Feuer kommt im Browser (feuer im Stil)
+# Maul in der 64er-Zeichnung (x, y) und Richtung des Feuers in Grad (positiv = nach unten), aus tools/gen_figures.py
+FIG_FIRE_BESIDE = 90   # m: Feuer-Drachen stehen weiter neben ihrem POI, damit dessen Symbol nicht Kopf und Maul verdeckt
+FIG_MAUL = {"lindwurm": (38, 14.5, -12), "flugdrache": (52, 27.5, 18)}
+
+
+def fig_poses(name, only=None, fire=()):
     """Posen einer Figur, mit only (figures.poses im Stil) nur diese, z. B. ["schlaeft"]; als Tabelle je Figur, "*" für
-    alle übrigen (Nordlicht: Tiere schlafen, Trolle sind wach)."""
+    alle übrigen (Nordlicht: Tiere schlafen, Trolle sind wach). FIG_FIRE nur für Figuren in fire (figures.feuer)."""
     if isinstance(only, dict):
         only = only.get(name, only.get("*"))
-    return sorted(f for f in (ROOT / "vendor" / "figures" / name).glob("*.svg") if not only or f.stem in only)
+    return sorted(f for f in (ROOT / "vendor" / "figures" / name).glob("*.svg")
+                  if (not only or f.stem in only) and (f.stem != FIG_FIRE or name.split("-")[0] in fire))
 
 
 # --- Figuren: Ortswahl aus den eigenen mbtiles (z14, OpenMapTiles) ---------------------------------------------------
@@ -672,13 +679,13 @@ def fig_pois(mb, box):
     return sorted(out)
 
 
-def fig_beside(mb, lon, lat, b):
-    """Platz FIG_BESIDE m neben einem POI: erste von 8 Richtungen (ab Hash-Richtung b), frei von Straßen und Wasser."""
+def fig_beside(mb, lon, lat, b, d=FIG_BESIDE):
+    """Platz d m (FIG_BESIDE) neben einem POI: erste von 8 Richtungen (ab Hash-Richtung b), frei von Straßen und Wasser."""
     spots = []
     for k in range(8):
         a = (b + k) % 8 * math.pi / 4
-        spots.append((lon + FIG_BESIDE * math.cos(a) / (111320 * math.cos(math.radians(lat))),
-                      lat + FIG_BESIDE * math.sin(a) / 111320))
+        spots.append((lon + d * math.cos(a) / (111320 * math.cos(math.radians(lat))),
+                      lat + d * math.sin(a) / 111320))
     for s in spots:
         ctx, free = fig_at(mb, *s)
         if free and "water" not in ctx:
@@ -689,7 +696,7 @@ def fig_beside(mb, lon, lat, b):
 FIG_SPLIT = 6   # ab so vielen passenden POIs/Wahrzeichen wird die Zelle in 2×2 geteilt (Innenstadt)
 
 
-def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(), only=None):
+def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(), only=None, fire=()):
     """Figur für eine Zelle oder None, siehe figures(). key: Hash-Schlüssel, box: (süd, west, nord, ost)."""
     south, west, north, east = box
     h = hashlib.sha256(key.encode()).digest()
@@ -705,10 +712,10 @@ def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(),
     green = [x for x in info if (FIG_GREEN | areas) & x[1] and ("water" not in x[1] or "water" in areas)]
     if h[0] / 256 >= (density_rich if theme or marks or green else density):
         return None
-    pool = []
+    pool, at, poi = [], False, None
     if theme and (not green or h[1] < 154) or marks and not green:   # Thema gewinnt zu 60 % vor Grün
         ctx, plon, plat = pick(theme or marks, 30)
-        spot, pool = fig_beside(mb, plon, plat, h[31]), [n for n in fit(ctx) if n not in wet]
+        spot, pool, at, poi = fig_beside(mb, plon, plat, h[31]), [n for n in fit(ctx) if n not in wet], bool(theme), (plon, plat)
     elif green:
         spot, ctx, _ = next((x for x in green if x[2]), green[0])
         pool = [n for n in fit(ctx) if n in wet] if "water" in ctx else fit(ctx) if h[2] < 171 else []
@@ -717,8 +724,13 @@ def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(),
         spot = next((x for x in dry if x[2]), dry[0])[0]
     n = pick(pool or land, 3)
     poses = fig_poses(n, only)
-    img = f"fig-{n}-{poses[h[4] % len(poses)].stem}{'-m' if h[5] & 1 else ''}"
-    return {"type": "Feature", "properties": {"f": img},
+    fire = n in fire and (at or h[8] < 171)   # Drache an seinem Ort (Burg, Ruine) immer, sonst zwei von drei: speit im Browser Feuer
+    mirror = h[5] & 1
+    if fire and poi:   # weiter weg vom POI-Symbol (es lag über dem Kopf), Blick und Feuer vom POI weg
+        spot = fig_beside(mb, *poi, h[31], FIG_FIRE_BESIDE)
+        mirror = spot[0] < poi[0]
+    img = f"fig-{n}-{FIG_FIRE if fire else poses[h[4] % len(poses)].stem}{'-m' if mirror else ''}"
+    return {"type": "Feature", "properties": {"f": img, **({"feuer": 1} if fire else {})},
             "geometry": {"type": "Point", "coordinates": [round(spot[0], 6), round(spot[1], 6)]}}
 
 
@@ -798,7 +810,7 @@ def candles(s, bounds, mb, image="kerzen", classes=("place_of_worship", "memoria
                     "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.3, 17, 1.7]}}] if symbol else [])
 
 
-def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None):
+def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None, fire=()):
     """Kleine Figuren an festen Orten (figures im Stil). Stabil: ein weltweit verankertes Raster aus FIG_CELL-Zellen
     (~450 m); alles hängt nur vom SHA-256 der Zellnummer und den mbtiles ab, nicht von Mittelpunkt, Radius oder Stil.
     Zellen mit mindestens FIG_SPLIT passenden POIs/Wahrzeichen (Innenstadt) werden in 2×2 Unterzellen geteilt.
@@ -830,7 +842,7 @@ def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, 
                                            box[0] + (k // 2 + 1) * dy / 2, box[1] + (k % 2 + 1) * dx / 2))
                     for k in range(4)] if busy else [(f"fig {i} {j}", box)]
             for key, b in subs:
-                f = fig_cell(mb, key, b, names, fit, density, density_rich, frozenset(areas), poses)
+                f = fig_cell(mb, key, b, names, fit, density, density_rich, frozenset(areas), poses, fire)
                 if f:
                     feats.append(f)
     s["sources"]["figures"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": feats}}
@@ -858,7 +870,7 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
     if badge:  # poi_badge im Stil: Plakette statt Kreis
         name += "-" + hashlib.sha1((json.dumps(badge, sort_keys=True) + inspect.getsource(seal_svg)).encode()).hexdigest()[:6]
     if patterns or figs:  # Figuren und Muster mit Dateiinhalt im Hash, sonst bliebe nach dem Nachzeichnen das alte Sprite
-        drawn = [f.read_text() for n in (figs or {}).get("names", []) for f in fig_poses(n, (figs or {}).get("poses"))]
+        drawn = [f.read_text() for n in (figs or {}).get("names", []) for f in fig_poses(n, (figs or {}).get("poses"), (figs or {}).get("feuer", ()))]
         drawn += [(ROOT / "vendor" / "patterns" / f"{s['symbol']}.svg").read_text() for s in (patterns or {}).values()]
         name += "-" + hashlib.sha1(json.dumps([patterns, figs, drawn], sort_keys=True).encode()).hexdigest()[:8]
     icons = tomllib.loads((ROOT / "style" / "icons.toml").read_text())
@@ -890,7 +902,7 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
         if figs:  # Figurenzeilen, jede Pose normal und gespiegelt; Zeichnung zweimal: breiter Sticker-Rand, darüber Tusche
             fh = figs["size"] * pr
             per = w // fh
-            imgs = [(f"fig-{n}-{f.stem}{m}", f, m) for n in figs["names"] for f in fig_poses(n, figs.get("poses")) for m in ("", "-m")]
+            imgs = [(f"fig-{n}-{f.stem}{m}", f, m) for n in figs["names"] for f in fig_poses(n, figs.get("poses"), figs.get("feuer", ())) for m in ("", "-m")]
             rows = -(-len(imgs) // per)
             px += bytes(w * fh * rows * 4)
             for k, (key, f, m) in enumerate(imgs):
@@ -1059,9 +1071,10 @@ def strip_anim(text):
     return re.sub(r"(?m)(?:^[ \t]*\r?\n)*(?:^[ \t]*#.*\r?\n)*^\[anim(?:\.[^\]]*)?\][^\n]*\n(?:(?!\[).*\n?)*", "", text)
 
 
-def anim_cfg(meta, style, off=False, points=None):
+def anim_cfg(meta, style, off=False, points=None, points_b=None):
     """[anim] im Stil für die Seite (config.json -> vendor/anim.js), None ohne. candles: Optionen der pixelfx-Kerze plus
     points = [[lat, lon], …] von candles() (Quelle candles im gebauten Stil, sonst die übergebenen points).
+    breath: Optionen des Drachenfeuers plus points aus den Figuren mit feuer (points_b: aus dem letzten Lauf).
     off (8 Bit, Nur-Straßen): keine Animationen."""
     an = dict(meta.get("anim", {}))
     if not an or off:
@@ -1069,6 +1082,11 @@ def anim_cfg(meta, style, off=False, points=None):
     if "candles" in an:
         feats = style.get("sources", {}).get("candles", {}).get("data", {}).get("features", [])
         an["candles"] = dict(an["candles"], points=[f["geometry"]["coordinates"][::-1] for f in feats] if feats else points or [])
+    if "breath" in an:   # Feuer speiende Drachen: [lat, lon, Maul x, y, Grad, gespiegelt] je Figur mit feuer (fig_cell())
+        feats = style.get("sources", {}).get("figures", {}).get("data", {}).get("features", [])
+        pts = [f["geometry"]["coordinates"][::-1] + list(FIG_MAUL[f["properties"]["f"].split("-")[1]]) + [f["properties"]["f"].endswith("-m")]
+               for f in feats if f["properties"].get("feuer")]
+        an["breath"] = dict(an["breath"], points=pts if feats else (points_b or []), unit=meta.get("figures", {}).get("size", 48) / 64)
     return an
 
 
@@ -1092,7 +1110,7 @@ def refresh_anim(a, style_file, out, mb, font):
     if not meta.get("anim") and not cfg.get("anim"):
         return
     style = (build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, bbox(a.lat, a.lon, a.radius + 1)))[0]
-             if "candles" in meta.get("anim", {}) and not a.pixel else {})
+             if {"candles", "breath"} & set(meta.get("anim", {})) and not a.pixel else {})
     set_anim(out, cfg, anim_cfg(meta, style, a.pixel or a.streets_only))
 
 
@@ -1147,7 +1165,8 @@ def reindex(outdir, label=None):
                                label=label or cfg.get("marker", {}).get("label", "hier")),
                    title=f"{meta.get('title', st.stem)} · {cfg['font']}",
                    anim=anim_cfg(meta, {}, cfg.get("pixel") or cfg.get("streets"),   # Kerzenplätze aus dem letzten Lauf
-                                 ((cfg.get("anim") or {}).get("candles") or {}).get("points")))
+                                 ((cfg.get("anim") or {}).get("candles") or {}).get("points"),
+                                 ((cfg.get("anim") or {}).get("breath") or {}).get("points")))
         conf.write_text(json.dumps(cfg, ensure_ascii=False))
         if page.exists():
             write_page(d, dict(cfg, font_url=marker_font(cfg["marker"].get("font") or cfg.get("font", ""), d)))
