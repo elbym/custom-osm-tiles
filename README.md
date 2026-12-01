@@ -64,7 +64,7 @@ Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bi
 **Historisch**: [Historisch](docs/previews/historisch.png) · [Gaslicht](docs/previews/gaslicht.png)  
 **Island**: [Island](docs/previews/island.png) · [Nordlicht](docs/previews/nordlicht.png)  
 **Kupferstich**: [Kupferstich](docs/previews/kupferstich.png) · [Kupferplatte](docs/previews/kupferplatte.png)  
-**Linolschnitt**: [Linolschnitt](docs/previews/linolschnitt.png)  
+**Linolschnitt**: [Linolschnitt](docs/previews/linolschnitt.png) · [Linolschnitt Negativ](docs/previews/linolschnitt-negativ.png)  
 **Marke**: [Marke](docs/previews/marke.png) · [Marke Dunkel](docs/previews/marke-dark.png)  
 **Mosaik**: [Mosaik](docs/previews/mosaik.png)  
 **North**: [North](docs/previews/north.png) · [North Dark](docs/previews/north-dark.png)  
@@ -90,7 +90,6 @@ Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bi
 **Photon Dev**: [Photon Dev Light](docs/previews/photon-dev-light.png) · [Photon Dev Dark](docs/previews/photon-dev-dark.png)  
 **Solarized**: [Solarized Light](docs/previews/solarized-light.png) · [Solarized Dark](docs/previews/solarized-dark.png)  
 **Tokyo Night**: [Tokyo Night Day](docs/previews/tokyonight-day.png) · [Tokyo Night](docs/previews/tokyonight-night.png)  
-**Oszilloskop**: [Oszilloskop](docs/previews/oszilloskop.png)  
 **ASCII**: [ASCII](docs/previews/ascii.png)  
 **Grimdark**: [Grimdark Asche](docs/previews/grimdark-asche.png) · [Grimdark](docs/previews/grimdark.png)  
 **Klötzchen**: [Klötzchen](docs/previews/kloetzchen.png) · [Klötzchen Nacht](docs/previews/kloetzchen-nacht.png)  
@@ -267,7 +266,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Marke** / Dunkel | Figtree | 🟢 easy | aus einer Kundenfarbe erzeugt → [Details](#marke--marke-dunkel) |
 | **Portolan** | IM Fell English, Städte Uncial Antiqua | 🟢 easy | eigener Entwurf (Arbeitstitel): mittelalterliche Seekarte → [Details](#portolan) |
 | **Mosaik** | TeX Gyre Schola | 🟠 heavy | eigener Entwurf (Arbeitstitel): römisches Bodenmosaik → [Details](#mosaik) |
-| **Linolschnitt** | Alegreya Sans | 🟠 heavy | eigener Entwurf (Arbeitstitel): Linoldruck in Schwarz und Rot → [Details](#linolschnitt) |
+| **Linolschnitt** / **Linolschnitt Negativ** | Alegreya Sans | 🟠 heavy | eigener Entwurf (Arbeitstitel): Linoldruck in Schwarz und Rot, dunkel mit vertauschtem Papier und Farbe → [Details](#linolschnitt--linolschnitt-negativ) |
 | **Protomaps Light** / **Dark** | Figtree | 🟢 easy | Protomaps Basemaps (Design CC0) |
 | **Wiki** / Dark | Work Sans | 🟢 easy | Wikimedia Maps (github.com/wikimedia/osm-bright.tm2; Design CC BY 3.0, Namensnennung im Stil) |
 
@@ -291,7 +290,6 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Klötzchen** / **Klötzchen Nacht** | Departure Mono | 🟠 heavy | eigener Entwurf (Arbeitstitel): Stadt aus Spielsteinen → [Details](#klötzchen--klötzchen-nacht) |
 | **Klötzchen 3D** / **Klötzchen 3D Nacht** | Departure Mono | 🟠 heavy | wie Klötzchen, Gebäude als Türme aus Spielwürfeln in Schrägansicht → [Details](#klötzchen--klötzchen-nacht) |
 | **ASCII** | IBM Plex Mono | 🟢 easy | eigener Entwurf (Arbeitstitel): Karte aus Textzeichen wie ein Roguelike → [Details](#ascii) |
-| **Oszilloskop** | JetBrains Mono | 🟢 easy | eigener Entwurf (Arbeitstitel): Vektorbildschirm, nur Linien → [Details](#oszilloskop) |
 | **Grimdark Asche** / **Grimdark** | IM Fell English, Orts- und Ortsteilnamen SV Basic Manual Bold | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
 
 **Renderzeit** (gemessen auf einem 8-Kern-Rechner: 154 Retina-Kacheln auf Zoom 16 um die Bielefelder Innenstadt, je Stil ein Lauf. Gemessen sind die in der Tabelle genannten Stile; die übrigen sind nach ihren Effekten eingeordnet, z. B. Sonnenaufgang wie Stadtlichter. Bei zwei Angaben gilt die erste für hell, die zweite für dunkel):
@@ -399,13 +397,14 @@ Eigener Entwurf, Arbeitstitel, bisher nur hell. Die Karte als römisches Bodenmo
 - Kalkstein-Grund, Häuser in Terrakotta, Ocker und Rosé, Grünflächen in Serpentin-Grün, Wasser in blauem Glas, Straßen aus weißem Marmor, Hauptstraßen ocker, Autobahn rot. Die Beschriftung bleibt scharf obenauf, Ortsnamen in gesperrten Versalien wie Inschriften.
 - Die Steine haben bei jedem Zoom dieselbe Bildschirmgröße und passen nahtlos über Kachelgrenzen. Renderzeit: 27 s für 198 Kacheln auf Zoom 16 (Retina).
 
-#### Linolschnitt
+#### Linolschnitt / Linolschnitt Negativ
 
-Eigener Entwurf, Arbeitstitel, bisher nur hell. Der Stadtplan als Linoldruck in Schwarz und Rot auf Papier, Schrift Alegreya Sans.
+Eigener Entwurf, Arbeitstitel. Der Stadtplan als Linoldruck in Schwarz und Rot auf Papier, Schrift Alegreya Sans.
 
 - Die Karte wird nach dem Rendern neu „gedruckt“ (`linocut` im Stil): Jeder Grauton ist ein Anteil Schwarz. Dunkle Töne werden voll gedruckt, helle bleiben Papier, dazwischen entstehen Schnittlinien wie vom Hohleisen, je Tonstufe in eigener Richtung, leicht gewellt und an- und abschwellend.
 - Häuser voll schwarz, Wohngebiete dünn schraffiert, Grün gegenläufig, Wasser waagerecht, Wald dicht. Straßen sind aus dem Schwarz herausgeschnitten, Hauptstraßen und Autobahn rot.
 - Ausgefranste Ränder und kleine Papierstellen in der Farbe, weil Linol die Farbe nie ganz annimmt. Die Beschriftung bleibt scharf obenauf, Städte rot. Alles hängt an Weltkoordinaten, die Kacheln passen nahtlos.
+- **Linolschnitt Negativ** (dunkel): Papier und Farbe vertauscht, helle Farbe und Rot auf schwarzem Papier. Häuser hell, Straßen schwarz herausgeschnitten.
 
 #### Marke / Marke Dunkel
 
@@ -450,14 +449,6 @@ Eigener Entwurf, Arbeitstitel, bisher nur dunkel. Die Karte als Textzeichen im T
 
 - Ein weltfestes Raster aus Zeichenzellen (`ascii` im Stil). In jeder Zelle entscheidet die häufigste Farbe: Häuser `#`, Wasser `≈`, Wiese `"`, Wald `&`, Boden `.`. Straßen, Wege und Bahn zählen dreifach und werden je nach Richtung `-`, `/`, `|` oder `\`, Kreuzungen `+`.
 - Bunte Terminalfarben auf Schwarz, ohne Flächen und ohne Röhren-Effekte (anders als Phosphor). Die Beschriftung bleibt scharf obenauf.
-
-#### Oszilloskop
-
-Eigener Entwurf, Arbeitstitel, bisher nur dunkel. Ein Vektorbildschirm: Der Elektronenstrahl zeichnet nur Linien, Schrift JetBrains Mono.
-
-- Keine Flächen: Gebäude, Wasser, Wald und Parks nur als Umriss, Straßen als einzelne Strahlspur.
-- Bläulich-weißer Kern mit gelbgrünem Nachleuchten (P7-Phosphor). Hauptstraßen hell, Nebenstraßen und Wege gedimmt, wie die Strahlintensität.
-- Reiner Kartenstil ohne Nachbearbeitung.
 
 #### Klötzchen / Klötzchen Nacht
 

@@ -1,0 +1,103 @@
+# "Linolschnitt Negativ" (Arbeitstitel, Nutzerwunsch 2026-12-01): dunkle Variante von Linolschnitt, Papier und Farbe vertauscht.
+#   - helle Farbe auf schwarzem Papier, Rot als Zweitfarbe; Tonwerte wie in linolschnitt.toml, nur auf der Achse Schwarz → Hell
+#   - Häuser voll hell, Straßen schwarz herausgeschnitten mit hellen Rändern, Hauptstraßen und Autobahn rot
+#   - Farbpaare mit linolschnitt.toml synchron halten
+title = "Linolschnitt Negativ"
+category = "standard"
+mode = "dark"
+family = "Linolschnitt"
+font = "Alegreya Sans"
+preview_font = "Fira Sans"   # Schrift für die Vorschau (--all)
+site_font = "Alegreya Sans"   # öffentliche Vorschau (--site)
+text_scale = 1.3   # breiter Schriftrand braucht große Schrift (MapLibre deckelt ihn)
+attribution = "Kartenstil: eigener Entwurf nach Linolschnitten"
+colors = 16   # nur Papier, Hell, Rot und die Schrift
+hide = ["poi_r20", "poi_r7", "road_oneway*", "highway-shield-*", "road_shield_us", "building-top"]
+# Tonwerte unten = Anteil Hell: 0.2 #45433e · 0.4 #706c63 · 0.55 #908a7f · 0.75 #bab3a4 (bands trennen bei .3/.5/.7)
+linocut = { paper = "#1b1a19", ink = "#efe6d2", ink2 = "#d4503c", period = 3.5, angles = [45, -30, 0, 60] }
+
+[paint."background"]
+background-color = "#1b1a19"
+[paint."landuse-*"]
+fill-color = "#45433e"
+fill-opacity = 1
+[paint."park"]
+fill-color = "#706c63"
+[paint."landcover-*"]
+fill-color = "#706c63"
+fill-opacity = 1
+[paint."landuse-cemetery"]
+fill-color = "#706c63"
+[paint."landcover-wood"]
+fill-color = "#bab3a4"
+[paint."landcover-sand"]
+fill-color = "#1b1a19"
+
+[paint."water*"]
+fill-color = "#908a7f"
+line-color = "#efe6d2"
+
+[paint."building"]
+fill-color = "#efe6d2"
+fill-outline-color = "#efe6d2"
+
+# Straßen herausgeschnitten: Füllung schwarzes Papier, Ränder hell, große Straßen rot
+[paint."highway-*"]
+line-color = "#1b1a19"
+[paint."bridge-*"]
+line-color = "#1b1a19"
+[paint."tunnel-*"]
+line-color = "#1b1a19"
+[paint."*-primary*"]
+line-color = "#d4503c"
+[paint."*-trunk*"]
+line-color = "#d4503c"
+[paint."*-motorway*"]
+line-color = "#d4503c"
+[paint."*-casing"]
+line-color = "#efe6d2"
+[paint."highway-area"]
+fill-color = "#1b1a19"
+fill-outline-color = "#efe6d2"
+[paint."aeroway-*"]
+fill-color = "#1b1a19"
+line-color = "#efe6d2"
+[paint."*-path"]
+line-color = "#efe6d2"
+[paint."*railway*"]
+line-color = "#efe6d2"
+[paint."*railway*-hatching"]
+line-color = "#1b1a19"
+[paint."boundary_*"]
+line-color = "#efe6d2"
+
+[paint."label_*"]
+text-color = "#efe6d2"
+text-halo-color = "#1b1a19"
+text-halo-width = 2.5
+text-halo-blur = 0
+[paint."label_city*"]
+text-color = "#d4503c"
+[paint."label_town*"]
+text-color = "#d4503c"
+[paint."highway-name-*"]
+text-color = "#efe6d2"
+text-halo-color = "#1b1a19"
+text-halo-width = 2.5
+text-halo-blur = 0
+[paint."poi_*"]
+text-color = "#efe6d2"
+text-halo-color = "#1b1a19"
+text-halo-width = 2.5
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#efe6d2"
+text-halo-color = "#1b1a19"
+text-halo-width = 2.5
+text-halo-blur = 0
+
+[marker]
+type = "bubble"
+color = "#d4503c"
+bg = "#1b1a19"
+fg = "#efe6d2"
