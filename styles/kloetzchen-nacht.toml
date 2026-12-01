@@ -128,3 +128,7 @@ color = "#ffd23f"
 color2 = "#2ed3e6"
 bg = "#12141f"
 fg = "#e6e9f5"
+
+[anim]
+# Nachtwolken: dunkles Blaugrau, oben schwach angeleuchtet; kein Schatten (auf dem dunklen Feld unsichtbar)
+clouds = { pixel = true, count = 5, size = 400, wind = 12, dir = 70, color = "#3a4160", opacity = 0.85, shadow = 0, palette = ["#1a1d2c", "#22263a", "#2b3048", "#353b57", "#414868", "#4d5578", "#5a6388", "#677098"] }   # Nutzerwunsch 2026-12-01
