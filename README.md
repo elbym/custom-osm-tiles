@@ -387,7 +387,7 @@ Stadt bei Nacht von oben, nach einem Nachtfoto:
 
 Eigener Entwurf, Arbeitstitel, bisher nur hell. Seekarte des 14./15. Jahrhunderts auf Pergament.
 
-- Über der ganzen Karte liegt das Kursnetz: ein verborgener Kreis aus 16 Punkten (800 m um den Marker), von jedem Punkt und der Mitte 32 Windstrahlen. Hauptwinde in Tinte, Halbwinde grün, Viertelwinde rot. Kurslinien sind in der Mercator-Projektion gerade, die Linien stimmen also wie auf den alten Karten.
+- Über der ganzen Karte liegt das Kursnetz: ein verborgener Kreis aus 16 Punkten (2500 m um den Marker), von jedem Punkt und der Mitte 32 Windstrahlen. Hauptwinde in Tinte, Halbwinde grün, Viertelwinde rot. Kurslinien sind in der Mercator-Projektion gerade, die Linien stimmen also wie auf den alten Karten.
 - Zwei Windrosen auf dem Kreis (Nordost, Südwest), Nordspitze rot. Netz und Rosen sind Vektoren und bleiben bei jedem Zoom scharf.
 - Land fast leer: blasse Häuser, Wald als gestochene Bäume in Grün, Wiesen als Grasbüschel, Wasser blassgrün und unschraffiert wie auf den Portolanen. Städte rot in Unziale (Uncial Antiqua), alles andere in Tinte (IM Fell English), Papier-Overlay.
 
