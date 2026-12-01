@@ -314,6 +314,7 @@ Die Figuren in Anime, Island und den historischen Stilen folgen eigenen Regeln (
 #### Historisch / Gaslicht
 
 - Kolorierter Stadtplan um 1900: rosa Häuser, Wiesen- und Friedhofs-Signaturen, Wasserlinien; Wald als kleine Bäume mit Schattenseite und Schlagschatten wie auf Karten des 18. Jahrhunderts.
+- Wiesen als Grasbüschel mit Bodenstrich wie auf den Landesaufnahmen des 19. Jahrhunderts, Sand punktiert.
 - Bahn als Schwarz-Weiß-Band; stillgelegte Strecken aus OSM werden wie in Betrieb gezeichnet.
 - Altersflecken in den Kacheln, Papierkorn im Browser.
 - **Gaslicht** (dunkel): derselbe Plan bei Nacht. Blauschwarzes Papier, gelbe Hauptstraßen, Gaslaternen an Nebenstraßen.
@@ -321,6 +322,7 @@ Die Figuren in Anime, Island und den historischen Stilen folgen eigenen Regeln (
 #### Kupferstich / Kupferplatte
 
 - Look eines Kupferstichs des 18. Jahrhunderts: einfarbig Sepia, sonst wie Historisch.
+- Signaturen wie gestochen: Wald als Bäume in Ansicht mit schraffierter Schattenseite und Schlagschatten, Wasserflächen waagerecht schraffiert mit Uferlinien, Wiesen als Grasbüschel, Sand punktiert.
 - **Kupferplatte** (dunkel): die gestochene Platte selbst. Dunkle Bronze, helle Linien, Grünspan statt Altersflecken.
 
 #### Anime / Anime Nacht
@@ -381,7 +383,7 @@ Eigener Entwurf, Arbeitstitel, bisher nur hell. Seekarte des 14./15. Jahrhundert
 
 - Über der ganzen Karte liegt das Kursnetz: ein verborgener Kreis aus 16 Punkten (800 m um den Marker), von jedem Punkt und der Mitte 32 Windstrahlen. Hauptwinde in Tinte, Halbwinde grün, Viertelwinde rot. Kurslinien sind in der Mercator-Projektion gerade, die Linien stimmen also wie auf den alten Karten.
 - Zwei Windrosen auf dem Kreis (Nordost, Südwest), Nordspitze rot. Netz und Rosen sind Vektoren und bleiben bei jedem Zoom scharf.
-- Land fast leer: blasse Häuser, Wald mit Baumsignatur, Wasser blassgrün. Städte rot in Unziale (Uncial Antiqua), alles andere in Tinte (IM Fell English), Papier-Overlay.
+- Land fast leer: blasse Häuser, Wald als gestochene Bäume in Grün, Wiesen als Grasbüschel, Wasser blassgrün und unschraffiert wie auf den Portolanen. Städte rot in Unziale (Uncial Antiqua), alles andere in Tinte (IM Fell English), Papier-Overlay.
 
 #### Mosaik
 

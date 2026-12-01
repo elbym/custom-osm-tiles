@@ -37,6 +37,8 @@ fill-pattern = "wald"
 fill-color = "#b7c58c"
 [paint."landcover-grass*"]
 fill-pattern = "wiese"
+[paint."landcover-sand"]
+fill-pattern = "sand"
 
 [paint."water*"]
 fill-color = "#a9c4d6"
@@ -124,7 +126,8 @@ text-font = ["UnifrakturMaguntia Regular", "Noto Sans Regular"]
 # Signaturen (fill-pattern, Symbole in vendor/patterns/, Bild ersetzt die Füllfarbe) und Wasserlinien am Ufer
 [patterns]
 wald = { symbol = "baumsignatur", color = "#4f5a2e", bg = "#b7c58c", fill = "#9aab5f" }   # Bäume wie auf Karten des 18. Jh. (Nutzerwunsch 2026-11-26)
-wiese = { symbol = "wiese", color = "#8a9a5a", bg = "#d3dbac" }
+wiese = { symbol = "wiesenbuesche", color = "#8a9a5a", bg = "#d3dbac" }
+sand = { symbol = "sandpunkte", color = "#9a8250", bg = "#e6d6a6" }
 friedhof = { symbol = "friedhof", color = "#6b5a4a", bg = "#cfd6a8" }
 [water_lines]
 color = "#6d8fae"

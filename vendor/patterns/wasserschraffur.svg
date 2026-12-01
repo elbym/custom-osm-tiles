@@ -1,0 +1,5 @@
+<!-- Wasserschraffur wie auf Kupferstichen (Nutzerwunsch 2026-12-01): waagerechte feine Linien über die ganze
+     Wasserfläche, je Linie eine Lücke an anderer Stelle; über den Rand durchgehend, daher nahtlos (currentColor) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<path d="M0 1.6H11.07M13.52 1.6H32M0 4.8H20.23M22.44 4.8H32M0 8H17M20.1 8H32M0 11.2H3.62M7.15 11.2H32M0 14.4H3.05M6.35 14.4H32M0 17.6H3.96M6.23 17.6H32M0 20.8H13.89M18.37 20.8H32M0 24H5.47M8.14 24H32M0 27.2H19.57M24.41 27.2H32M0 30.4H18.16M21.35 30.4H32" fill="none" stroke="currentColor" stroke-width=".45"/>
+</svg>

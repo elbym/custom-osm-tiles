@@ -1,0 +1,5 @@
+<!-- Wiese wie auf Landesaufnahmen des 19. Jh. (Nutzerwunsch 2026-12-01): Grasbüschel aus Bodenstrich und vier
+     fächernden Halmen, in versetzten Reihen; Büschel am Rand doppelt, damit nahtlos (currentColor) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<path d="M4 6h4M4.8 6l-.8 -2.2M5.6 6l-.3 -2.8M6.4 6l.3 -2.8M7.2 6l.8 -2.2M20 6h4M20.8 6l-.8 -2.2M21.6 6l-.3 -2.8M22.4 6l.3 -2.8M23.2 6l.8 -2.2M12 14h4M12.8 14l-.8 -2.2M13.6 14l-.3 -2.8M14.4 14l.3 -2.8M15.2 14l.8 -2.2M28 14h4M28.8 14l-.8 -2.2M29.6 14l-.3 -2.8M30.4 14l.3 -2.8M31.2 14l.8 -2.2M-4 14h4M-3.2 14l-.8 -2.2M-2.4 14l-.3 -2.8M-1.6 14l.3 -2.8M-0.8 14l.8 -2.2M4 22h4M4.8 22l-.8 -2.2M5.6 22l-.3 -2.8M6.4 22l.3 -2.8M7.2 22l.8 -2.2M20 22h4M20.8 22l-.8 -2.2M21.6 22l-.3 -2.8M22.4 22l.3 -2.8M23.2 22l.8 -2.2M12 30h4M12.8 30l-.8 -2.2M13.6 30l-.3 -2.8M14.4 30l.3 -2.8M15.2 30l.8 -2.2M28 30h4M28.8 30l-.8 -2.2M29.6 30l-.3 -2.8M30.4 30l.3 -2.8M31.2 30l.8 -2.2M-4 30h4M-3.2 30l-.8 -2.2M-2.4 30l-.3 -2.8M-1.6 30l.3 -2.8M-0.8 30l.8 -2.2" fill="none" stroke="currentColor" stroke-width=".55" stroke-linecap="round"/>
+</svg>
