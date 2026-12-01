@@ -65,10 +65,12 @@ Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bi
 **Island**: [Island](docs/previews/island.png) · [Nordlicht](docs/previews/nordlicht.png)  
 **Kupferstich**: [Kupferstich](docs/previews/kupferstich.png) · [Kupferplatte](docs/previews/kupferplatte.png)  
 **Marke**: [Marke](docs/previews/marke.png) · [Marke Dunkel](docs/previews/marke-dark.png)  
+**Mosaik**: [Mosaik](docs/previews/mosaik.png)  
 **North**: [North](docs/previews/north.png) · [North Dark](docs/previews/north-dark.png)  
 **OSM**: [OSM light](docs/previews/osm-light.png) · [OSM dark](docs/previews/osm-dark.png)  
 **Papier**: [Papier](docs/previews/papier.png) · [Papier Dunkel](docs/previews/papier-dark.png)  
 **Photon**: [Photon](docs/previews/photon.png) · [Photon Dark](docs/previews/photon-dark.png)  
+**Portolan**: [Portolan](docs/previews/portolan.png)  
 **Protomaps**: [Protomaps Light](docs/previews/protomaps-light.png) · [Protomaps Dark](docs/previews/protomaps-dark.png)  
 **Schwarzplan**: [Schwarzplan](docs/previews/schwarzplan.png) · [Weißplan](docs/previews/schwarzplan-dark.png)  
 **Wiki**: [Wiki](docs/previews/wiki.png) · [Wiki Dark](docs/previews/wiki-dark.png)  
@@ -260,6 +262,8 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **CMYK** / Nacht | Fira Sans | 🔴 dangerzone | eigener Stil: Plakat im Vierfarb-Druckraster → [Details](#cmyk--cmyk-nacht) |
 | **Aquarell** / Nacht | Caveat | 🔴 dangerzone | eigener Stil: lavierte Federzeichnung → [Details](#aquarell--aquarell-nacht) |
 | **Marke** / Dunkel | Figtree | 🟢 easy | aus einer Kundenfarbe erzeugt → [Details](#marke--marke-dunkel) |
+| **Portolan** | IM Fell English, Städte Uncial Antiqua | 🟢 easy | eigener Entwurf (Arbeitstitel): mittelalterliche Seekarte → [Details](#portolan) |
+| **Mosaik** | TeX Gyre Schola | 🟠 heavy | eigener Entwurf (Arbeitstitel): römisches Bodenmosaik → [Details](#mosaik) |
 | **Protomaps Light** / **Dark** | Figtree | 🟢 easy | Protomaps Basemaps (Design CC0) |
 | **Wiki** / Dark | Work Sans | 🟢 easy | Wikimedia Maps (github.com/wikimedia/osm-bright.tm2; Design CC BY 3.0, Namensnennung im Stil) |
 
@@ -370,6 +374,22 @@ Stadt bei Nacht von oben, nach einem Nachtfoto:
 
 - Lavierte Federzeichnung: Flächen mit weichem Hof und dunklerem Pigmentrand, ungleichmäßiger Farbauftrag und vereinzelte Wassertropfen (eingebacken).
 - **Nacht:** in Indigo.
+
+#### Portolan
+
+Eigener Entwurf, Arbeitstitel, bisher nur hell. Seekarte des 14./15. Jahrhunderts auf Pergament.
+
+- Über der ganzen Karte liegt das Kursnetz: ein verborgener Kreis aus 16 Punkten (800 m um den Marker), von jedem Punkt und der Mitte 32 Windstrahlen. Hauptwinde in Tinte, Halbwinde grün, Viertelwinde rot. Kurslinien sind in der Mercator-Projektion gerade, die Linien stimmen also wie auf den alten Karten.
+- Vier Windrosen auf dem Kreis (Nord, Ost, Süd, West), Nordspitze rot. Netz und Rosen sind Vektoren und bleiben bei jedem Zoom scharf.
+- Land fast leer: blasse Häuser, Wald mit Baumsignatur, Wasser blassgrün. Städte rot in Unziale (Uncial Antiqua), alles andere in Tinte (IM Fell English), Papier-Overlay.
+
+#### Mosaik
+
+Eigener Entwurf, Arbeitstitel, bisher nur hell. Die Karte als römisches Bodenmosaik.
+
+- Die Karte wird nach dem Rendern in unregelmäßige Steine zerlegt (ein weltfestes Raster, je Zelle ein verschobener Mittelpunkt). Jeder Stein bekommt die häufigste Farbe darin; Straßen, Wege und Bahn zählen dabei dreifach, sonst gingen schmale Straßen verloren. Dazu Fugen, dunklere Steinkanten und drei Helligkeiten je Farbe.
+- Kalkstein-Grund, Häuser in Terrakotta, Ocker und Rosé, Grünflächen in Serpentin-Grün, Wasser in blauem Glas, Straßen aus weißem Marmor, Hauptstraßen ocker, Autobahn rot. Die Beschriftung bleibt scharf obenauf, Ortsnamen in gesperrten Versalien wie Inschriften.
+- Die Steine haben bei jedem Zoom dieselbe Bildschirmgröße und passen nahtlos über Kachelgrenzen. Renderzeit: 27 s für 198 Kacheln auf Zoom 16 (Retina).
 
 #### Marke / Marke Dunkel
 
@@ -550,7 +570,7 @@ streets = "450"    # optional: eigener Schnitt für Straßennamen (muss oben als
 | Bangers | comic (nur Orts- und POI-Namen in Anime) | OFL |
 | Alegreya Sans | display (ungenutzt, früher Aquarell) | OFL |
 | Caveat | script (Aquarell) | OFL |
-| Uncial Antiqua | uncial (ungenutzt, früher Ortsnamen und Marker in Island) | OFL |
+| Uncial Antiqua | uncial (Städtenamen in Portolan; früher Ortsnamen und Marker in Island) | OFL |
 | Adwaita Mono, Fantasque Sans Mono, Fira Code, IBM Plex Mono, Intel One Mono, JetBrains Mono, Maple Mono, Space Mono, Victor Mono | mono (bei `--all-fonts` nur für Nerd-Stile) | OFL |
 | Hack | mono (bei `--all-fonts` nur für Nerd-Stile) | MIT + Bitstream-Vera-Lizenz |
 | Ubuntu Sans Mono | mono (bei `--all-fonts` nur für Nerd-Stile) | Ubuntu Font Licence 1.0 |

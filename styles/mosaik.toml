@@ -1,0 +1,89 @@
+# "Mosaik" (Arbeitstitel, Nutzerwunsch 2026-12-01): römisches Bodenmosaik.
+#   - Karte aus unregelmäßigen Steinen mit Fugen (mosaic = {…}, mosaic() in make-tiles.py), Steinfarben = Farben unten
+#   - Kalkstein-Grund, Häuser in Terrakotta/Ocker/Rosé nach OSM-ID, Serpentin-Grün, Wasser in blauem Glas,
+#     Straßen weißer Marmor, Hauptstraßen Ocker, Autobahn Rot; Ortsnamen wie Inschriften (Versalien, gesperrt)
+title = "Mosaik"
+category = "standard"
+mode = "light"
+family = "Mosaik"
+font = "TeX Gyre Schola"
+preview_font = "Fira Sans"   # Schrift für die Vorschau (--all)
+site_font = "TeX Gyre Schola"   # öffentliche Vorschau (--site); ohne: Schrift der Gruppe aus site.toml
+text_scale = 1.2
+colors = 64   # Steine in drei Helligkeiten: bei 32 Farben bänderten die Flächen
+hide = ["poi_r20", "poi_r7", "road_oneway*", "building-top", "*-hatching"]
+mosaic = { cell = 6, jitter = 0.8, shade = 0.06, grout = 0.7, grout_color = "#d3c9b4", bevel = 0.2 }
+
+[paint."background"]
+background-color = "#e9dfc8"
+[paint."landuse-*"]
+fill-color = "#e1d3b5"
+fill-opacity = 1
+[paint."landuse-cemetery"]
+fill-color = "#8fa577"
+[paint."park"]
+fill-color = "#8fa577"
+[paint."landcover-*"]
+fill-color = "#8fa577"
+fill-opacity = 1
+[paint."landcover-wood"]
+fill-color = "#5f7d4e"
+[paint."landcover-sand"]
+fill-color = "#e6cf9a"
+
+[paint."water*"]
+fill-color = "#3f7fa8"
+line-color = "#3f7fa8"
+
+# Häuser in drei Tönen nach OSM-ID (letzte Ziffer = OSM-Typ, daher /10)
+[paint."building*"]
+fill-color = ["match", ["%", ["floor", ["/", ["id"], 10]], 3], 0, "#b5573b", 1, "#c78f4f", "#b07766"]
+fill-outline-color = "#8a4a33"
+
+[paint."*-minor*"]
+line-color = "#f7f2e8"
+[paint."*-service-track"]
+line-color = "#f7f2e8"
+[paint."*-secondary-tertiary*"]
+line-color = "#f7f2e8"
+[paint."*-link"]
+line-color = "#f7f2e8"
+[paint."*-primary*"]
+line-color = "#dba545"
+[paint."*-trunk*"]
+line-color = "#dba545"
+[paint."*-motorway*"]
+line-color = "#9c3b2e"
+[paint."*-casing"]
+line-color = "#5d5a52"
+[paint."*-path"]
+line-color = "#5d5a52"
+[paint."*railway*"]
+line-color = "#2b2925"
+[paint."highway-area"]
+fill-color = "#f7f2e8"
+[paint."aeroway-*"]
+fill-color = "#e1d3b5"
+line-color = "#e1d3b5"
+
+[paint."label_*"]
+text-color = "#2b2925"
+text-halo-color = "#f3ecdd"
+text-halo-width = 2
+[paint."highway-name-*"]
+text-color = "#3b342c"
+text-halo-color = "#f7f2e8"
+[paint."poi_*"]
+text-color = "#8a3f28"
+text-halo-color = "#f3ecdd"
+[paint."water*label"]
+text-color = "#1f4c6b"
+[layout."label_*"]
+text-transform = "uppercase"
+text-letter-spacing = 0.15
+
+[marker]
+type = "bubble"
+color = "#b5573b"
+bg = "#f7f2e8"
+fg = "#2b2925"

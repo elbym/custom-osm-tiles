@@ -291,6 +291,8 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
         old_railways(s, center)
     if t.get("graticule") and center:
         graticule(s, center, accent, p["background"]["background-color"], font)
+    if t.get("portolan") and center:
+        portolan(s, center, **t["portolan"])
     return s, f"{t.get('title', Path(toml_path).stem)} · {font}", t.get("attribution", ""), font
 
 
@@ -373,6 +375,51 @@ def graticule(s, center, color, bg, font):
     first_symbol = next(i for i, l in enumerate(s["layers"]) if l["type"] == "symbol")
     s["layers"][first_symbol:first_symbol] = lines   # Linien unter alle Beschriftungen und Symbole
     s["layers"] += labels                            # zuletzt = geringster Vorrang, Ortsnamen gewinnen
+
+
+def portolan(s, center, radius=800, reach=3.0, rose=120, roses=(0, 4, 8, 12), ink="#2b1d12", red="#a3261c",
+             green="#3f6b3a", gold="#c9a24a", light="#f3e6c4", width=0.8, opacity=0.55):
+    """Kursnetz einer Portolankarte (portolan = {…} im Stil, Nutzerwunsch 2026-12-01): ein verborgener Kreis aus 16
+    Knoten (radius m) um den Mittelpunkt, von jedem Knoten und der Mitte 32 Windstrahlen bis reach × radius: 8 Hauptwinde
+    in ink, 8 Halbwinde green, 16 Viertelwinde red. Kurslinien (Loxodromen) sind in Mercator gerade, daher genügen zwei
+    Punkte je Strahl. Windrosen als Polygone (bleiben bei jedem Zoom scharf) an den Knoten roses, keine auf dem Marker."""
+    x0, y0 = fig_xy(center[1], center[0])
+    u = 40075016.686 * math.cos(math.radians(center[0])) / 2 ** FIG_Z   # m je z14-Kachel
+    R = radius / u
+    nodes = [(x0, y0)] + [(x0 + R * math.sin(math.radians(k * 22.5)), y0 - R * math.cos(math.radians(k * 22.5)))
+                          for k in range(16)]
+    ll = lambda x, y: list(fig_lonlat(x, y))
+    feat = lambda geom, **p: {"type": "Feature", "properties": p, "geometry": geom}
+    lines, polys = [], []
+    for nx, ny in nodes:
+        for d in range(32):
+            a, L = math.radians(d * 11.25), reach * R
+            w = 0 if d % 4 == 0 else 1 if d % 2 == 0 else 2   # Haupt-, Halb-, Viertelwind
+            lines.append(feat({"type": "LineString", "coordinates": [ll(nx, ny), ll(nx + L * math.sin(a), ny - L * math.cos(a))]}, w=w))
+    for k in roses:   # Windrose: je Strahl zwei Dreiecke (Schattenseite, Lichtseite); kurze zuerst, Hauptwinde obenauf
+        nx, ny = nodes[1 + k]
+        r = rose / u
+        pt = lambda a, rr: ll(nx + rr * math.sin(a), ny - rr * math.cos(a))
+        for d in sorted(range(32), key=lambda d: -(d % 4 != 0) - (d % 2 != 0)):
+            a = math.radians(d * 11.25)
+            L, wd = (1, .13) if d % 4 == 0 else (.72, .09) if d % 2 == 0 else (.5, .06)
+            dark, lite = ((red if d == 0 else ink), gold) if d % 4 == 0 else (green, light) if d % 2 == 0 else (red, light)
+            tip, c = pt(a, L * r), ll(nx, ny)
+            polys.append(feat({"type": "Polygon", "coordinates": [[c, tip, pt(a - wd * 2.2, L * r * .3), c]]}, w=4, c=dark))
+            polys.append(feat({"type": "Polygon", "coordinates": [[c, pt(a + wd * 2.2, L * r * .3), tip, c]]}, w=4, c=lite))
+        for rr in (.36, .4):   # Doppelring um die Mitte der Rose
+            lines.append(feat({"type": "LineString", "coordinates": [pt(math.radians(i * 5), rr * r) for i in range(73)]}, w=3))
+    s["sources"]["portolan"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": lines + polys}}
+    color = ["match", ["get", "w"], 0, ink, 1, green, 2, red, ink]
+    first_symbol = next(i for i, l in enumerate(s["layers"]) if l["type"] == "symbol")
+    s["layers"][first_symbol:first_symbol] = [
+        {"id": "portolan-linien", "type": "line", "source": "portolan", "filter": ["<", ["get", "w"], 3],
+         "paint": {"line-color": color, "line-width": width,   # weit herausgezoomt ballt sich das Netz zum Knäuel
+                   "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, opacity * .2, 14, opacity]}},
+        {"id": "portolan-rose", "type": "fill", "source": "portolan", "filter": ["==", ["get", "w"], 4],
+         "paint": {"fill-color": ["get", "c"]}},
+        {"id": "portolan-ring", "type": "line", "source": "portolan", "filter": ["==", ["get", "w"], 3],
+         "paint": {"line-color": ink, "line-width": 1.2}}]
 
 
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
@@ -2206,6 +2253,48 @@ def terrain_grid(img, ox, oy, k, z, cfg, mpp, flat=False):
     return np.clip(alpha, 0, 1) * free, col, np.clip(sa, 0, 1) * free, rgb(cfg.get("star_color", cfg.get("color", "#1f5a80")))
 
 
+def mosaic(img, ox, oy, k, cfg, z=None):
+    """Römisches Mosaik (mosaic = {…} im Stil, Nutzerwunsch 2026-12-01): unregelmäßige Steine aus einem weltfesten
+    Raster (cell Weltpixel, je Zelle ein um jitter versetzter Mittelpunkt, jedes Pixel gehört zum nächsten = Voronoi),
+    Steinfarbe = Mittel der Karte im Stein, gerastet auf die Farben des Stils (palette, setzt post_of()), je Stein eine
+    von drei Helligkeiten (shade), Fugen (grout Weltpixel breit, Farbe grout_color), Steinkante dunkler (bevel).
+    Alles hängt an ganzzahligen Zellen (ihash), daher nahtlos."""
+    import numpy as np
+    hexc = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    h, w, _ = img.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    cell = cfg.get("cell", 6)
+    u, v = (ox + (xx + .5) / k) / cell, (oy + (yy + .5) / k) / cell
+    ci, cj = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    jit = cfg.get("jitter", .8)
+    d1, d2 = np.full((h, w), 9.), np.full((h, w), 9.)
+    bi, bj = ci.copy(), cj.copy()
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = ci + di, cj + dj
+            px, py = i + .5 + (ihash(i, j, 501) - .5) * jit, j + .5 + (ihash(i, j, 502) - .5) * jit
+            d = np.hypot(u - px, v - py)
+            closer = d < d1
+            d2 = np.where(closer, d1, np.minimum(d2, d))
+            bi, bj, d1 = np.where(closer, i, bi), np.where(closer, j, bj), np.where(closer, d, d1)
+    lab = (bi - bi.min()) * (bj.max() - bj.min() + 1) + (bj - bj.min())
+    n = lab.max() + 1
+    # Steinfarbe = häufigste Palettenfarbe im Stein (ein Mittelwert rastete Kantenpixel auf fremde Farben: Sprenkel);
+    # Linienfarben (Straßen, Wege, Bahn) zählen line_boost-fach, sonst verschwänden schmale Straßen zwischen den Steinen
+    pal = np.array([hexc(c) for c in cfg["palette"]])
+    P = len(pal)
+    idx = ((img[..., None, :] - pal) ** 2).sum(-1).argmin(-1)
+    wt = np.where(np.isin(np.arange(P), [cfg["palette"].index(c) for c in cfg.get("lines", [])]), cfg.get("line_boost", 3), 1.)
+    votes = np.bincount((lab * P + idx).ravel(), wt[idx].ravel(), n * P).reshape(n, P)
+    stone = pal[votes.argmax(1)][lab]
+    shade = 1 + np.round((ihash(bi, bj, 503) - .5) * 2.99) * cfg.get("shade", .06)   # −1, 0, +1 Stufen
+    e = (d2 - d1) / 2 * cell   # Abstand zur Steingrenze in Weltpixeln (Näherung)
+    g = cfg.get("grout", .7) / 2
+    edge = np.clip(1 - (e - g) / cfg.get("bevel_w", 1.2), 0, 1) * cfg.get("bevel", .25)
+    out = np.clip(stone * (shade * (1 - edge))[..., None], 0, 1)
+    return np.where((e < g)[..., None], hexc(cfg.get("grout_color", "#d9d0bf")), out)
+
+
 def screen(data, light, blend=None):
     """Licht (PNG, Schwarz = nichts) aufhellend über die Kachel legen (Hologramm). blend = "overlay": Ebene auf Grau 0.5
     (Geländeraster). blend = "folie" (helle Partner,
@@ -2263,6 +2352,11 @@ def post_of(meta):
     for key, fn in (("watercolor", watercolor), ("halftone", halftone), ("glitch", glitch)):
         if key in meta:
             return fn, meta[key]
+    if "mosaic" in meta:   # Steinpalette = Flächen- und Linienfarben des Stils (ohne Schrift)
+        paint = {g: {p: v for p, v in props.items() if not p.startswith("text-")} for g, props in meta.get("paint", {}).items()}
+        hexes = lambda o: sorted(set(re.findall(r"#[0-9a-fA-F]{6}", json.dumps(o))))
+        lines = hexes({g: v.get("line-color") for g, v in paint.items() if "fill-color" not in v and "background-color" not in v})
+        return mosaic, {**meta["mosaic"], "palette": hexes(paint), "lines": lines}
     return None
 
 
