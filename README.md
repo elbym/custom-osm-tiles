@@ -90,7 +90,7 @@ Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bi
 **Photon Dev**: [Photon Dev Light](docs/previews/photon-dev-light.png) · [Photon Dev Dark](docs/previews/photon-dev-dark.png)  
 **Solarized**: [Solarized Light](docs/previews/solarized-light.png) · [Solarized Dark](docs/previews/solarized-dark.png)  
 **Tokyo Night**: [Tokyo Night Day](docs/previews/tokyonight-day.png) · [Tokyo Night](docs/previews/tokyonight-night.png)  
-**ASCII**: [ASCII](docs/previews/ascii.png)  
+**ASCII**: [ASCII Hell](docs/previews/ascii-hell.png) · [ASCII](docs/previews/ascii.png)  
 **Grimdark**: [Grimdark Asche](docs/previews/grimdark-asche.png) · [Grimdark](docs/previews/grimdark.png)  
 **Klötzchen**: [Klötzchen](docs/previews/kloetzchen.png) · [Klötzchen Nacht](docs/previews/kloetzchen-nacht.png)  
 **Klötzchen 3D**: [Klötzchen 3D](docs/previews/kloetzchen-iso.png) · [Klötzchen 3D Nacht](docs/previews/kloetzchen-iso-nacht.png)  
@@ -289,7 +289,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Datamosh** / **Signalverlust** | Fira Code | 🔴 dangerzone | eigener Entwurf: kaputte Bilddaten → [Details](#datamosh--signalverlust) |
 | **Klötzchen** / **Klötzchen Nacht** | Departure Mono | 🟠 heavy | eigener Entwurf (Arbeitstitel): Stadt aus Spielsteinen → [Details](#klötzchen--klötzchen-nacht) |
 | **Klötzchen 3D** / **Klötzchen 3D Nacht** | Departure Mono | 🟠 heavy | wie Klötzchen, Gebäude als Türme aus Spielwürfeln in Schrägansicht → [Details](#klötzchen--klötzchen-nacht) |
-| **ASCII** | IBM Plex Mono | 🟢 easy | eigener Entwurf (Arbeitstitel): Karte aus Textzeichen wie ein Roguelike → [Details](#ascii) |
+| **ASCII Hell** / **ASCII** | IBM Plex Mono | 🟢 easy | eigener Entwurf (Arbeitstitel): Karte aus Textzeichen wie ein Roguelike → [Details](#ascii-hell--ascii) |
 | **Grimdark Asche** / **Grimdark** | IM Fell English, Orts- und Ortsteilnamen SV Basic Manual Bold | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
 
 **Renderzeit** (gemessen auf einem 8-Kern-Rechner: 154 Retina-Kacheln auf Zoom 16 um die Bielefelder Innenstadt, je Stil ein Lauf. Gemessen sind die in der Tabelle genannten Stile; die übrigen sind nach ihren Effekten eingeordnet, z. B. Sonnenaufgang wie Stadtlichter. Bei zwei Angaben gilt die erste für hell, die zweite für dunkel):
@@ -443,12 +443,13 @@ Eigener Entwurf (Familie Glitch), Schrift Fira Code. Die Fehler werden als Pixel
 - Fehlerbilder: JPEG-Streifen mit gekippten Bytes (Farbstich und versetzte Blockzeilen, nach jpg-glitch von snorpey), kopierte oder verpixelte Makroblöcke, seitlich versetzte Bänder mit RGB-Split, Pixel-Sorting, Scanlines.
 - Alle Fehler hängen an Weltkoordinaten, die Kacheln passen daher nahtlos aneinander.
 
-#### ASCII
+#### ASCII Hell / ASCII
 
-Eigener Entwurf, Arbeitstitel, bisher nur dunkel. Die Karte als Textzeichen im Terminal, wie die Karte eines Roguelikes; Schrift IBM Plex Mono.
+Eigener Entwurf, Arbeitstitel. Die Karte als Textzeichen im Terminal, wie die Karte eines Roguelikes; Schrift IBM Plex Mono.
 
 - Ein weltfestes Raster aus Zeichenzellen (`ascii` im Stil). In jeder Zelle entscheidet die häufigste Farbe: Häuser `#`, Wasser `≈`, Wiese `"`, Wald `&`, Boden `.`. Straßen, Wege und Bahn zählen dreifach und werden je nach Richtung `-`, `/`, `|` oder `\`, Kreuzungen `+`.
 - Bunte Terminalfarben auf Schwarz, ohne Flächen und ohne Röhren-Effekte (anders als Phosphor). Die Beschriftung bleibt scharf obenauf.
+- **ASCII Hell**: dieselbe Karte im hellen Terminal, dunklere Terminalfarben auf Hellgrau.
 
 #### Klötzchen / Klötzchen Nacht
 
