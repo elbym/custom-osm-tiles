@@ -194,3 +194,11 @@ after = "gas-kern-l"
 minzoom = 14
 layout = { line-cap = "round", line-join = "round" }
 paint = { line-color = "#fff0c0", line-blur = 0.5, line-dasharray = [0, 21], line-width = 1.2, line-offset = ["interpolate", ["exponential", 1.2], ["zoom"], 14, 2.5, 16, 4.5, 19, 9] }
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-12-01)
+[anim]
+figfx = [   # Effekte an Figuren (vendor/anim.js animFigFx, Nutzerwunsch 2026-12-01): Wellenringe um die Wasserwesen, Irrwisch über dem Irrlicht, ab und zu ein Geist beim Gespenst
+  { names = ["seeschlange", "nixe", "wassermann"], fx = "ripples", dy = 58, scale = 0.6, speed = 0.6, palette = ["#070c15", "#0b1220", "#303641", "#545963", "#797d84", "#aaacb1", "#dadbde", "#ffffff"] },
+  { names = ["irrlicht"], fx = "wisp", dy = 56, scale = 1.0, speed = 0.7, mirror = true, palette = ["#0a1f2e", "#0f3d52", "#14707e", "#1fa8a8", "#4fe0c8", "#a8fff0", "#ffffff"] },
+  { names = ["gespenst"], fx = "ghost", dx = 62, dy = 50, scale = 0.9, speed = 0.8, mirror = true, every = 14, burst = 5, palette = ["#10142a", "#232c52", "#3e4f86", "#6b84bb", "#a3b8e2", "#d8e4ff", "#ffffff"] },
+]

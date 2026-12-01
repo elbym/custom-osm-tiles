@@ -1071,10 +1071,12 @@ def strip_anim(text):
     return re.sub(r"(?m)(?:^[ \t]*\r?\n)*(?:^[ \t]*#.*\r?\n)*^\[anim(?:\.[^\]]*)?\][^\n]*\n(?:(?!\[).*\n?)*", "", text)
 
 
-def anim_cfg(meta, style, off=False, points=None, points_b=None):
+def anim_cfg(meta, style, off=False, points=None, points_b=None, old_fx=None):
     """[anim] im Stil für die Seite (config.json -> vendor/anim.js), None ohne. candles: Optionen der pixelfx-Kerze plus
     points = [[lat, lon], …] von candles() (Quelle candles im gebauten Stil, sonst die übergebenen points).
     breath: Optionen des Drachenfeuers plus points aus den Figuren mit feuer (points_b: aus dem letzten Lauf).
+    figfx: Liste von Effekten an Figuren ({ names, fx, … }), je Regel points = [[lat, lon, gespiegelt], …] aller Figuren
+    aus names (old_fx: figfx aus dem letzten Lauf, für --reindex ohne gebauten Stil).
     off (8 Bit, Nur-Straßen): keine Animationen."""
     an = dict(meta.get("anim", {}))
     if not an or off:
@@ -1087,6 +1089,13 @@ def anim_cfg(meta, style, off=False, points=None, points_b=None):
         pts = [f["geometry"]["coordinates"][::-1] + list(FIG_MAUL[f["properties"]["f"].split("-")[1]]) + [f["properties"]["f"].endswith("-m")]
                for f in feats if f["properties"].get("feuer")]
         an["breath"] = dict(an["breath"], points=pts if feats else (points_b or []), unit=meta.get("figures", {}).get("size", 48) / 64)
+    if "figfx" in an:   # Wasserwesen, Irrlicht, Gespenst (Nutzerwunsch 2026-12-01): Effekt an jeder Figur aus names
+        feats = style.get("sources", {}).get("figures", {}).get("data", {}).get("features", [])
+        unit = meta.get("figures", {}).get("size", 48) / 64
+        an["figfx"] = [dict(r, unit=unit, points=[f["geometry"]["coordinates"][::-1] + [f["properties"]["f"].endswith("-m")] for f in feats
+                                                   if any(f["properties"]["f"].startswith(f"fig-{n}-") for n in r["names"])]
+                            if feats else ((old_fx or [])[k]["points"] if k < len(old_fx or []) else []))
+                       for k, r in enumerate(an["figfx"])]
     return an
 
 
@@ -1110,7 +1119,7 @@ def refresh_anim(a, style_file, out, mb, font):
     if not meta.get("anim") and not cfg.get("anim"):
         return
     style = (build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, bbox(a.lat, a.lon, a.radius + 1)))[0]
-             if {"candles", "breath"} & set(meta.get("anim", {})) and not a.pixel else {})
+             if {"candles", "breath", "figfx"} & set(meta.get("anim", {})) and not a.pixel else {})
     set_anim(out, cfg, anim_cfg(meta, style, a.pixel or a.streets_only))
 
 
@@ -1166,7 +1175,8 @@ def reindex(outdir, label=None):
                    title=f"{meta.get('title', st.stem)} · {cfg['font']}",
                    anim=anim_cfg(meta, {}, cfg.get("pixel") or cfg.get("streets"),   # Kerzenplätze aus dem letzten Lauf
                                  ((cfg.get("anim") or {}).get("candles") or {}).get("points"),
-                                 ((cfg.get("anim") or {}).get("breath") or {}).get("points")))
+                                 ((cfg.get("anim") or {}).get("breath") or {}).get("points"),
+                                 (cfg.get("anim") or {}).get("figfx")))
         conf.write_text(json.dumps(cfg, ensure_ascii=False))
         if page.exists():
             write_page(d, dict(cfg, font_url=marker_font(cfg["marker"].get("font") or cfg.get("font", ""), d)))

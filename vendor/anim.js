@@ -4,6 +4,8 @@
 //   mapAnim(map, c, pane) -> [Leaflet-Ebenen]; c = Variantenkonfiguration mit c.anim aus make-tiles.py
 //   candles: pixelfx fire/candle (vendor/pixelfx.js) an den Kerzenplätzen aus candles() in make-tiles.py
 //   breath:  pixelfx fire/fire-breath am Maul der Drachen mit feuer (figures() in make-tiles.py), in Stößen
+//   aurora:  pixelfx weather/aurora (src/fx/aurora.js) als Raster über den Ausschnitt, aufhellend gemischt
+//   figfx:   pixelfx-Effekte an Figuren (Wasserwesen: Wellenringe, Irrlicht: Irrwisch, Gespenst: Geist), dauernd oder in Stößen
 //   clouds:  weiche Wolken (CSS-Verläufe) oder mit pixel = true pixelfx-Pixelwolken (src/fx/wolken.js), treiben mit
 //            dem Wind über den Kartenausschnitt, Schatten am Boden
 // Ruhig bei prefers-reduced-motion (ein Standbild), keine Arbeit in verborgenen Tabs (requestAnimationFrame ruht).
@@ -27,11 +29,20 @@ function mapAnim(map, c, pane) {
   const box = L.latLngBounds(c.bounds);   // nur im Kartenausschnitt, daneben gibt es keine Kacheln
   // eigene Unter-Panes über den Kacheln: Leaflet setzt den z-index eines Markers auf seine y-Position, im Streifen-Pane
   // lägen Kerzen sonst je nach Lage unter den Kacheln (z 1) oder über/unter den Wolken
-  const sub = (name, z) => { const p = map.getPane(name) || map.createPane(name, map.getPane(pane)); p.style.zIndex = z; return name; };
+  const sub = (name, z, top) => {   // top: direkt unter mapPane (template.html), damit mix-blend-mode die Kacheln sieht
+    const p = map.getPane(name) || map.createPane(name, top && pane === 'overlayPane' ? undefined : map.getPane(pane));
+    p.style.zIndex = z;
+    return name;
+  };
+  if (a.aurora && window.pixelfx) out.push(animAurora(map, a.aurora, c.bounds, sub(pane + '-licht', pane === 'overlayPane' ? 250 : 5, true)));
   if (a.candles?.points?.length && window.pixelfx)
     out.push(animCandles(map, { ...a.candles, points: a.candles.points.filter(p => box.contains(p)) }, sub(pane + '-kerzen', 10)));
   if (a.breath?.points?.length && window.pixelfx)
     out.push(animBreath(map, { ...a.breath, points: a.breath.points.filter(p => box.contains(p.slice(0, 2))) }, sub(pane + '-feuer', 10)));
+  (a.figfx || []).forEach((r, i) => {
+    const l = window.pixelfx && r.points?.length && animFigFx(map, { ...r, points: r.points.filter(p => box.contains(p.slice(0, 2))) }, sub(pane + '-figfx', 9));
+    if (l) out.push(l);
+  });
   if (a.clouds) out.push(animClouds(map, a.clouds, c.bounds, sub(pane + '-wolken', 11)));
   if (out.length) animStart();
   return out;
@@ -117,6 +128,65 @@ function animCandles(map, cfg, pane) {
   return group;
 }
 
+// Figurgröße je Leaflet-Zoom = icon-size der Ebene figures in make-tiles.py (Stilzoom = Leaflet-Zoom − 1): dort mit ändern
+const figIcon = z => { const s = z - 1; return s <= 14 ? .55 : s <= 16 ? .55 + (s - 14) * .15 : Math.min(1, .85 + (s - 16) * .15); };
+
+// Effekte an Figuren ([anim] figfx, Nutzerwunsch 2026-12-01: Wasserwesen, Irrlicht, Gespenst): je Regel { names, fx,
+// points: [lat, lon, gespiegelt] aus anim_cfg(), dx/dy = Ursprung des Effekts in der 64er-Zeichnung der Figur (Anker der
+// Figur unten Mitte = 32/64), scale = CSS-Pixel je Effektpixel bei Figurgröße 1, mirror = mit der Figur spiegeln,
+// speed = Zeitfaktor, every/burst = nur in Stößen (sonst dauernd), Optionen palette, hover }.
+function animFigFx(map, r, pane) {
+  const P = window.pixelfx, mod = P[r.fx];
+  if (!mod) return null;
+  const [W, H] = mod.meta.size, [OX, OY] = mod.meta.origin, unit = r.unit ?? 1, speed = r.speed ?? 1;
+  const opts = {};
+  for (const k of ['palette', 'hover']) if (k in r) opts[k] = r[k];
+  const group = L.layerGroup(), items = [];
+  r.points.forEach(([lat, lon, flip], k) => {
+    flip = flip && r.mirror;
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    cv.style.cssText = 'display:block;width:100%;height:100%;image-rendering:pixelated' + (flip ? ';transform:scaleX(-1)' : '');
+    const fx = P.createFx(mod, { ...opts, x: OX, y: OY, seed: 1 + Math.floor(animRand(k, 21) * 97) });
+    fx.update(animRand(k, 22) * (mod.meta.duration ?? 2));   // nicht alle im Gleichtakt
+    const m = L.marker([lat, lon], { pane, interactive: false, keyboard: false,
+      icon: L.divIcon({ className: '', html: cv, iconSize: [W, H], iconAnchor: [0, 0] }) });
+    items.push({ m, cv, flip, fx, ctx: cv.getContext('2d'), frame: P.createFrame(W, H), img: new ImageData(W, H),
+                 per: (r.every ?? 0) * (0.8 + 0.4 * animRand(k, 23)), ph: animRand(k, 24) });
+    group.addLayer(m);
+  });
+  const size = () => {
+    const s = figIcon(map.getZoom()) * unit, k = (r.scale ?? 0.5) * s;
+    for (const it of items) {
+      const el = it.m.getElement();
+      if (!el) continue;
+      const dx = ((r.dx ?? 32) - 32) * s * (it.flip ? -1 : 1), dy = ((r.dy ?? 64) - 64) * s;
+      Object.assign(el.style, { width: W * k + 'px', height: H * k + 'px', marginTop: dy - OY * k + 'px',
+                                marginLeft: (it.flip ? dx - (W - OX) * k : dx - OX * k) + 'px' });
+    }
+  };
+  const draw = (it, dt) => {
+    let a = 1;
+    if (it.per) {   // Stoß: c Sekunden im eigenen Takt, ein- und ausgeblendet
+      const c = (performance.now() / 1000 / it.per + it.ph) % 1 * it.per, b = r.burst ?? 3;
+      a = ANIM_STILL ? 1 : Math.max(0, Math.min(1, c / .6, (b - c) / .8));
+      it.cv.style.opacity = a;
+    }
+    if (!a) return;
+    it.fx.update(dt * speed);
+    P.clearFrame(it.frame);
+    it.fx.draw(it.frame);
+    P.composite(it.frame, it.img.data, null);
+    it.ctx.putImageData(it.img, 0, 0);
+  };
+  group.on('add', () => { size(); items.forEach(it => draw(it, 0)); });
+  map.on('zoomend', size);
+  ANIM_ITEMS.push({
+    live: () => map.hasLayer(group),
+    step: dt => { const b = map.getBounds().pad(0.1); for (const it of items) if (b.contains(it.m.getLatLng())) draw(it, dt); },
+  });
+  return group;
+}
+
 // Drachenfeuer (Historisch, Nutzerwunsch 2026-12-01): Drachen mit feuer stehen in Pose faucht (Maul offen, ohne gemalte
 // Flamme) in den Kacheln; hier speit je einer alle every Sekunden (±20 %) für burst Sekunden pixelfx fire-breath, ein- und
 // ausgeblendet. points: [lat, lon, Maul x, y (64er-Zeichnung), Grad, gespiegelt]; unit = Sprite-px je Zeichnungseinheit.
@@ -124,7 +194,6 @@ function animCandles(map, cfg, pane) {
 function animBreath(map, cfg, pane) {
   const P = window.pixelfx, W = 176, H = 140, OX = 14, OY = 70;   // Rahmen, Ursprung = Maul
   const every = cfg.every ?? 8, burst = cfg.burst ?? 2.2, unit = cfg.unit ?? 1;
-  const icon = z => { const s = z - 1; return s <= 14 ? .55 : s <= 16 ? .55 + (s - 14) * .15 : Math.min(1, .85 + (s - 16) * .15); };
   const opts = {};
   for (const k of ['palette', 'spread', 'speed']) if (k in cfg) opts[k] = cfg[k];
   const group = L.layerGroup(), items = [];
@@ -139,7 +208,7 @@ function animBreath(map, cfg, pane) {
     group.addLayer(m);
   });
   const size = () => {   // Maul relativ zum Ankerpunkt der Figur (unten Mitte), Feuer cfg.scale CSS-Pixel je Rahmenpixel × Figurgröße
-    const s = icon(map.getZoom()) * unit, k = (cfg.scale ?? 0.4) * s;
+    const s = figIcon(map.getZoom()) * unit, k = (cfg.scale ?? 0.4) * s;
     for (const it of items) {
       const el = it.m.getElement();
       if (!el) continue;
@@ -166,6 +235,79 @@ function animBreath(map, cfg, pane) {
     step: dt => { const b = map.getBounds().pad(0.1); for (const it of items) if (b.contains(it.m.getLatLng())) draw(it, dt); },
   });
   return group;
+}
+
+// Polarlicht (Nordlicht, Nutzerwunsch 2026-12-01, ersetzt stains blend = "aurora" in den Kacheln): pixelfx-Szene
+// 320 × 180 ohne Sterne in einem Raster aus Feldern zu je 320·scale × 180·scale CSS-Pixeln (bildschirmfest wie das alte
+// Polarlicht, Feldnummer aus den Weltpixeln des Zooms, eigener Samen und Zeitversatz je Feld), nur sichtbare Felder im
+// Ausschnitt (bounds), die Pane aufhellend (screen) über den Kacheln. Je Schritt wird nur ein Teil der Felder neu
+// gezeichnet (fps je Feld, Standard 15), die Szene ist mit 12 s Schleife langsam. Optionen palette, upper (Farbrampen),
+// curtain (nur dieser Vorhang 0–2 der Szene), every = [x, y] (nur jedes x-te/y-te Feld leuchtet), speed (Zeitfaktor, < 1 = langsamer).
+function animAurora(map, cfg, bounds, pane) {
+  const P = window.pixelfx, W = 320, H = 180, k = cfg.scale ?? 2.5, cw = W * k, ch = H * k, fps = cfg.fps ?? 15;
+  const [ei, ej] = cfg.every ?? [1, 1], speed = cfg.speed ?? 1;   // nur jedes ei-te/ej-te Feld leuchtet; Zeitlupe
+  const opts = { stars: false };
+  for (const o of ['palette', 'upper', 'curtain']) if (o in cfg) opts[o] = cfg[o];
+  map.getPane(pane).style.mixBlendMode = 'screen';
+  const cells = new Map();   // "z i j" -> Feld
+  let acc = 0, turn = 0;
+  const Layer = L.Layer.extend({
+    onAdd() {
+      this._el = L.DomUtil.create('div', '', map.getPane(pane));
+      this._el.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none';
+      map.on('zoomstart', this._hide, this).on('zoomend viewreset moveend resize', this._fit, this);
+      this._fit();
+    },
+    onRemove() { map.off('zoomstart', this._hide, this).off('zoomend viewreset moveend resize', this._fit, this); this._el.remove(); cells.clear(); },
+    _hide() { this._el.style.display = 'none'; },
+    _fit() {   // Kasten = bounds ∩ Ansicht, darin die berührten Felder
+      const z = map.getZoom(), org = map.getPixelOrigin(), size = map.getSize();
+      const v0 = map.containerPointToLayerPoint([0, 0]), v1 = v0.add(size);
+      const b0 = map.latLngToLayerPoint([bounds[1][0], bounds[0][1]]), b1 = map.latLngToLayerPoint([bounds[0][0], bounds[1][1]]);
+      const p0 = L.point(Math.max(v0.x, b0.x), Math.max(v0.y, b0.y)), p1 = L.point(Math.min(v1.x, b1.x), Math.min(v1.y, b1.y));
+      Object.assign(this._el.style, { left: p0.x + 'px', top: p0.y + 'px', width: Math.max(0, p1.x - p0.x) + 'px',
+                                      height: Math.max(0, p1.y - p0.y) + 'px', display: '' });
+      const keep = new Set();
+      for (let j = Math.floor((p0.y + org.y) / ch); j * ch < p1.y + org.y; j++)
+        for (let i = Math.floor((p0.x + org.x) / cw); i * cw < p1.x + org.x; i++) {
+          if (((i % ei) + ei) % ei || ((j % ej) + ej) % ej) continue;
+          const key = `${z} ${i} ${j}`;
+          keep.add(key);
+          let c = cells.get(key);
+          if (!c) {
+            const cv = L.DomUtil.create('canvas', '', this._el);
+            Object.assign(cv, { width: W, height: H });
+            cv.style.cssText = `position:absolute;width:${cw}px;height:${ch}px;image-rendering:pixelated`;
+            const r = animRand(i * 31 + j, 11), fx = P.createFx(P.aurora, { ...opts, x: 160, y: 180, seed: 1 + Math.floor(r * 97) });
+            fx.update(r * 12);
+            c = { i, j, cv, fx, ctx: cv.getContext('2d'), frame: P.createFrame(W, H), img: new ImageData(W, H), dt: 0 };
+            cells.set(key, c);
+            this._draw(c);
+          }
+          c.cv.style.left = i * cw - org.x - p0.x + 'px';
+          c.cv.style.top = j * ch - org.y - p0.y + 'px';
+        }
+      for (const [key, c] of cells) if (!keep.has(key)) { c.cv.remove(); cells.delete(key); }
+    },
+    _draw(c) {
+      c.fx.update(c.dt);
+      c.dt = 0;
+      P.clearFrame(c.frame);
+      c.fx.draw(c.frame);
+      P.composite(c.frame, c.img.data, null);
+      c.ctx.putImageData(c.img, 0, 0);
+    },
+    step(dt) {   // reihum: je Schritt so viele Felder, dass jedes fps-mal je Sekunde drankommt
+      const list = [...cells.values()];
+      if (!list.length) return;
+      for (const c of list) c.dt += dt * speed;
+      acc += dt * fps * list.length;
+      for (; acc >= 1; acc--) this._draw(list[turn++ % list.length]);
+    },
+  });
+  const layer = new Layer();
+  ANIM_ITEMS.push({ live: () => map.hasLayer(layer) && layer._el?.style.display !== 'none', step: dt => layer.step(dt) });
+  return layer;
 }
 
 // Wolken: count Stück, je size Meter groß, ziehen mit wind m/s Richtung dir (Grad, 0 = Nord, 90 = Ost) über den

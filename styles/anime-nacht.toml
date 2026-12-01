@@ -271,3 +271,9 @@ id = "bridge-railway-schiene-r"
 minzoom = 14.5
 paint = { line-color = "#c8c8e8", line-width = ["interpolate", ["exponential", 1.4], ["zoom"], 14, 0.5, 16, 1.2, 20, 3.5], line-offset = ["interpolate", ["exponential", 1.4], ["zoom"], 14.5, 0, 16, 1.8, 20, 6] }
 # <<< Schienen von oben
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-12-01)
+[anim]
+figfx = [   # Effekte an Figuren (vendor/anim.js animFigFx, Nutzerwunsch 2026-12-01): Wellenringe um die Wasserwesen
+  { names = ["kappa", "koi", "umibozu", "amabie", "kawauso", "ruderboot"], fx = "ripples", dy = 58, scale = 0.6, speed = 0.6, palette = ["#1c295d", "#2b3f8f", "#4b5ca0", "#6b79b1", "#8a95c1", "#b5bcd8", "#dfe2ee", "#ffffff"] },
+]

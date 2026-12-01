@@ -173,3 +173,8 @@ feuer = ["lindwurm", "flugdrache"]   # an ihrem Ort (Burg, Ruine, Aussicht) mit 
 # palette = 9 Töne von dunkel nach hell (gedämpftes Zinnober wie das Handkolorit statt des grellen Originals).
 [anim]
 breath = { every = 12, burst = 2.2, scale = 0.4, palette = ["#3a1a12", "#6e2416", "#a8321f", "#d0502a", "#e2763a", "#eda04f", "#f3c46e", "#f8e2a4", "#fff6dc"] }
+figfx = [   # Effekte an Figuren (vendor/anim.js animFigFx, Nutzerwunsch 2026-12-01): Wellenringe um die Wasserwesen, Irrwisch über dem Irrlicht, ab und zu ein Geist beim Gespenst
+  { names = ["seeschlange", "nixe", "wassermann"], fx = "ripples", dy = 58, scale = 0.6, speed = 0.6, palette = ["#6e7f8b", "#a9c4d6", "#b6cddc", "#c3d6e2", "#d0dfe8", "#e1eaf1", "#f2f6f9", "#ffffff"] },
+  { names = ["irrlicht"], fx = "wisp", dy = 56, scale = 1.0, speed = 0.7, mirror = true, palette = ["#1a2410", "#2e4418", "#4f7a22", "#86b832", "#c4e858", "#f0ffa8", "#ffffff"] },
+  { names = ["gespenst"], fx = "ghost", dx = 62, dy = 50, scale = 0.9, speed = 0.8, mirror = true, every = 14, burst = 5, palette = ["#2a2c36", "#4a4f63", "#70788f", "#9aa3b8", "#c4cad8", "#e8ebf2", "#ffffff"] },
+]

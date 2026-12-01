@@ -314,3 +314,6 @@ paint = { line-color = "#4a4c5e", line-width = ["interpolate", ["exponential", 1
 # count Stück, size m, wind m/s, dir Grad (0 = Nord), opacity; shadow = Deckkraft des Schattens, lift m Versatz nach shadow_dir
 [anim]
 clouds = { pixel = true, count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacity = 0.9, shadow = 0.14, lift = 120, shadow_dir = 135 }
+figfx = [   # Effekte an Figuren (vendor/anim.js animFigFx, Nutzerwunsch 2026-12-01): Wellenringe um die Wasserwesen
+  { names = ["kappa", "koi", "umibozu", "amabie", "kawauso", "ruderboot"], fx = "ripples", dy = 58, scale = 0.6, speed = 0.6, palette = ["#467f9d", "#6cc4f2", "#82cdf4", "#98d6f6", "#aedff8", "#cceafa", "#e9f6fd", "#ffffff"] },
+]

@@ -251,7 +251,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Historisch** / **Gaslicht** | TeX Gyre Schola, Ortsnamen UnifrakturMaguntia | 🟠 heavy / 🟢 easy | eigener Stil: kolorierter Stadtplan um 1900 → [Details](#historisch--gaslicht) |
 | **Kupferstich** / **Kupferplatte** | IM Fell English, Ortsnamen UnifrakturMaguntia | 🟠 heavy | eigener Stil: Kupferstich des 18. Jh. → [Details](#kupferstich--kupferplatte) |
 | **Anime** / Nacht | Kalam, Orts- und POI-Namen Bangers | 🟢 easy | eigener Stil im Look von Anime-Zeichentrick → [Details](#anime--anime-nacht) |
-| **Island** / **Nordlicht** | Public Sans | 🟢 easy / 🟠 heavy | eigener Stil: isländische Sommerlandschaft → [Details](#island--nordlicht) |
+| **Island** / **Nordlicht** | Public Sans | 🟢 easy / 🟢 easy | eigener Stil: isländische Sommerlandschaft → [Details](#island--nordlicht) |
 | **Sonnenaufgang** / **Stadtlichter** | Fira Sans | 🟠 heavy | eigener Stil: Stadt von oben bei Sonnenaufgang bzw. Nacht → [Details](#stadtlichter--sonnenaufgang) |
 | **Schwarzplan** / **Weißplan** | TeX Gyre Heros | 🟢 easy | eigener Stil: Figur-Grund-Plan → [Details](#schwarzplan--weißplan) |
 | **Lichtpause** / **Blaupause** | DINish | 🟢 easy | eigener Stil: technische Zeichnung → [Details](#blaupause--lichtpause) |
@@ -286,7 +286,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | Stufe | Zeit | Faktor | Warum |
 |---|---|---|---|
 | 🟢 easy | 8–15 s | 1× | nur Farben, Muster und Figuren; rendert der Kartenserver allein (gemessen: Clear 12 s, Schwarzplan 8 s, Anime 14 s, Island 13 s, Gaslicht 14 s) |
-| 🟠 heavy | 19–41 s | 1,5–3,5× | Stadtlichter/Sonnenaufgang: viele weichgezeichnete Lichtebenen (19 s); Historisch, Kupferstich, Kupferplatte, Nordlicht: Flecken bzw. Nordlicht werden in jede Kachel eingerechnet (Historisch 25 s, Nordlicht 41 s) |
+| 🟠 heavy | 19–41 s | 1,5–3,5× | Stadtlichter/Sonnenaufgang: viele weichgezeichnete Lichtebenen (19 s); Historisch, Kupferstich, Kupferplatte: Flecken werden in jede Kachel eingerechnet (Historisch 25 s) |
 | 🔴 dangerzone | 1–2,5 min | 6–13× | Pixel-Nachbearbeitung jeder Kachel samt ihrer acht Nachbarn: Aquarell (75 s), Glitch (72 s / 86 s), CMYK-Druckraster (153 s), Grimdark (Miniatur-Bemalung und Dunst; 97 s für 198 Kacheln) |
 
 Der 8-Bit-Modus (`--pixel`) kommt bei jedem Stil obendrauf (zwei Durchläufe in dreifacher Auflösung); er ist nicht gemessen.
@@ -333,7 +333,7 @@ Allgemeiner Look von Anime-Zeichentrick, ohne Studios, Filme oder Figuren.
 - Figuren als skandinavische Bilderbuch-Volkskunst:
   - an Land: Islandpferde, Schafe, Papageitaucher, Polarfuchs, Kolkrabe, Rentier, Trolle (schlafend zu Stein), Huldufólk in Tracht, Elfensteine, Feen, Weihnachtskatze und Weihnachtskerl, Badende im heißen Becken
   - im Wasser: Nykur, Marbendill, Seewurm, Wal und Eiderente
-- **Nordlicht** (dunkel): Polarnacht mit grün-violettem Nordlicht (in die Kacheln eingebacken), dunklen Dächern mit leuchtenden Fenstern; alle Figuren schlafen.
+- **Nordlicht** (dunkel): Polarnacht mit grün-violettem Nordlicht (im Browser animiert, [pixelfx](https://github.com/patch-gg/pixelfx)), dunklen Dächern mit leuchtenden Fenstern; alle Figuren schlafen.
 
 #### Stadtlichter / Sonnenaufgang
 
@@ -443,7 +443,9 @@ clouds = { count = 5, size = 400, wind = 12, dir = 70, color = "#ffffff", opacit
 - **Kerzen:** bis zu drei Kerzen je Platz; `wax` und `brass` sind Farbrampen für Wachs und Schale.
 - **Wolken:** `size` in Metern, `wind` in m/s, `dir` in Grad (0 = Nord); `shadow` ist die Deckkraft des Bodenschattens, `lift` sein Versatz in Metern Richtung `shadow_dir`. Mit `pixel = true` sind es Pixel-Art-Wolken nach pixelfx (`palette`: 8 Töne von dunkel nach hell), sonst weiche Verläufe.
 - **Drachenfeuer:** `breath = { every, burst, scale, palette }`. Drachen, die `[figures] feuer` nennt, stehen mit offenem Maul (an Burg, Ruine und Aussichtspunkt immer, sonst zwei von dreien) und speien alle `every` Sekunden für `burst` Sekunden pixelfx-Feuer.
-- Bisher in Grimdark (Kerzen, Rauch), Historisch (Drachenfeuer), Anime (Pixelwolken) und Island (Wolken).
+- **Polarlicht:** `aurora = { scale, curtain, every, speed, fps }`: pixelfx-Polarlicht ohne Sterne in Feldern von 320 × 180 pixelfx-Pixeln über der Karte, `scale` CSS-Pixel je pixelfx-Pixel; `curtain` wählt einen der drei Vorhänge, `every = [x, y]` lässt nur jedes x-te/y-te Feld leuchten, `speed` unter 1 verlangsamt.
+- **Effekte an Figuren:** `figfx = [ { names, fx, dx, dy, scale, speed, mirror, every, burst, palette }, … ]` setzt einen pixelfx-Effekt (`ripples`, `wisp`, `ghost`) an jede Figur aus `names`; `dx`/`dy` sind der Platz in der 64er-Zeichnung der Figur, `every`/`burst` lassen ihn nur ab und zu erscheinen. Wellenringe um die Wasserwesen in Historisch, Gaslicht, Anime, Anime Nacht, Island und Nordlicht; ein Irrwisch am Irrlicht und ab und zu ein Geist beim Gespenst in Historisch und Gaslicht.
+- Bisher in Grimdark (Kerzen, Rauch), Historisch (Drachenfeuer, Figureneffekte), Gaslicht (Figureneffekte), Anime (Pixelwolken, Wellen), Anime Nacht (Wellen), Island (Wolken, Wellen) und Nordlicht (Polarlicht, Wellen).
 - Wer „Bewegung reduzieren“ eingestellt hat, sieht ein Standbild. In 8 Bit gibt es keine Animationen.
 - `[anim]` zählt nicht zum Fingerabdruck der Kacheln: Eine Änderung dort schreibt beim nächsten Lauf nur die Konfiguration neu und rendert nichts.
 

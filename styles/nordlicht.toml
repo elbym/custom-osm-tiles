@@ -1,7 +1,7 @@
 # "Nordlicht": dunkler Partner von Island, Polarnacht unter Nordlicht (Nutzerwunsch 2026-11-25).
 #   - blauschwarzer Grund, Moos, Lupinen und Birken gedämpft, Wasser dunkles Petrol
 #   - Dächer in dunklen Wellblechfarben, warm leuchtende Fenster nur in den Hauswänden unter dem versetzten Dach
-#   - Nordlicht in die Kacheln gebacken (stains blend = "aurora"): grüne Vorhänge mit violettem Saum, nahtlos
+#   - Nordlicht als Animation im Browser ([anim] aurora, pixelfx; bis 2026-12-01 als stains in die Kacheln gebacken)
 #   - Figuren: die Tiere schlafen, Trolle, Huldufólk, Feen, Weihnachtskatze und Wasserwesen sind wach
 title = "Nordlicht"
 category = "standard"
@@ -11,8 +11,6 @@ font = "Public Sans"
 preview_font = "Fira Sans"   # Schrift für die Vorschau (--all)
 site_font = "Public Sans"   # öffentliche Vorschau (--site)
 text_scale = 1.25
-colors = 64        # Nordlicht-Verläufe zerfallen bei 32 Farben in Ringe (wie Stadtlichter)
-stains = { blend = "aurora", strength = 0.6, color = "#4af0a0", color2 = "#a070f0" }
 hide = ["poi_r20", "road_oneway*"]
 attribution = "Figuren und Kartenstil: eigene Zeichnung nach isländischer Volkskunst und Sage"
 
@@ -166,3 +164,12 @@ marbendill = ["water"]
 seewurm = ["water"]
 wal = ["water"]
 eiderente = ["water"]
+
+# Animationen im Browser (vendor/anim.js, Nutzerwunsch 2026-12-01): pixelfx-Polarlicht ohne Sterne über der Karte,
+# aufhellend; scale = CSS-Pixel je pixelfx-Pixel (ein Feld ist 320 × 180 pixelfx-Pixel), fps je Feld; curtain = nur dieser
+# Vorhang der Szene (0–2), every = nur jedes x-te/y-te Feld, speed = Zeitfaktor (Nutzerwunsch: nur einer, viel langsamer).
+[anim]
+aurora = { scale = 2.5, curtain = 1, every = [2, 2], speed = 0.15, fps = 6 }   # ein Vorhang je 2 × 2 Felder (1600 × 900 px, etwa ein Bildschirm), sehr langsam
+figfx = [   # Effekte an Figuren (vendor/anim.js animFigFx, Nutzerwunsch 2026-12-01): Wellenringe um die Wasserwesen
+  { names = ["nykur", "marbendill", "seewurm", "wal", "eiderente"], fx = "ripples", dy = 58, scale = 0.6, speed = 0.6, palette = ["#0e222a", "#153440", "#38525d", "#5b7179", "#7e8f96", "#adb8bc", "#dce1e2", "#ffffff"] },
+]
