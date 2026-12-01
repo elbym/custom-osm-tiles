@@ -2376,6 +2376,8 @@ def dither_tiles(files, toml_path, retina):
     Wasser mit Wellenstrichen und Grün mit Punktmuster. Beschriftung: eigene kleine Palette, ins Raster gerückt, je
     Block Schrift ab 4/9 Deckung, sonst Rand/Symbol ab 4/9; dann in die Kachel eingebacken. Ohne Glättung auf 256
     (@2x 512) px."""
+    if not files:                                         # --missing ohne neue Kacheln (z. B. nur zmax gesenkt)
+        return []
     import numpy as np
     from PIL import Image
     t = tomllib.loads(Path(toml_path).read_text())
