@@ -12,7 +12,7 @@ overlay = "paper"          # Papierkorn und vergilbter Rand im Browser (template
 text_scale = 1.4
 attribution = "Kursnetz und Windrosen nach mittelalterlichen Portolankarten (eigene Zeichnung)"
 hide = ["building-top", "railway-transit-hatching", "poi_r20", "poi_r7", "poi_transit", "road_oneway*", "highway-shield-*", "road_shield_us"]
-portolan = { radius = 800, reach = 3.0, rose = 200, roses = [0, 4, 8, 12] }
+portolan = { radius = 800, reach = 3.0, rose = 200, roses = [2, 10] }   # zwei Rosen (Nordost, Südwest), vier waren zu viele (Nutzer 2026-12-01)
 [hide_class]
 "poi_*" = ["fuel", "parking", "car", "bicycle", "bicycle_rental", "bicycle_parking", "bus", "mobile_phone", "electronics",
            "computer", "fast_food", "charging_station", "aerialway", "cinema", "doctors", "dentist", "laundry", "atm",
