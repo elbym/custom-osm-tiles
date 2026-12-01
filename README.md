@@ -87,6 +87,9 @@ Alle Stile in ihrer Vorschau-Schrift (Standard: Fira Sans, Nerd: Maple Mono), Bi
 **Photon Dev**: [Photon Dev Light](docs/previews/photon-dev-light.png) · [Photon Dev Dark](docs/previews/photon-dev-dark.png)  
 **Solarized**: [Solarized Light](docs/previews/solarized-light.png) · [Solarized Dark](docs/previews/solarized-dark.png)  
 **Tokyo Night**: [Tokyo Night Day](docs/previews/tokyonight-day.png) · [Tokyo Night](docs/previews/tokyonight-night.png)  
+**Grimdark**: [Grimdark Asche](docs/previews/grimdark-asche.png) · [Grimdark](docs/previews/grimdark.png)  
+**Klötzchen**: [Klötzchen](docs/previews/kloetzchen.png) · [Klötzchen Nacht](docs/previews/kloetzchen-nacht.png)  
+**Klötzchen 3D**: [Klötzchen 3D](docs/previews/kloetzchen-iso.png) · [Klötzchen 3D Nacht](docs/previews/kloetzchen-iso-nacht.png)  
 **Glitch**: [Datamosh](docs/previews/datamosh.png) · [Signalverlust](docs/previews/signalverlust.png)  
 **Cyberspace**: [Cyberspace Hell](docs/previews/cyberspace-hell.png) · [Cyberspace](docs/previews/cyberspace.png)  
 **Holotisch**: [Holotisch Tag](docs/previews/holotisch-tag.png) · [Holotisch](docs/previews/holotisch.png)  
@@ -155,7 +158,6 @@ Das Ergebnis in `out/kunde-xy/` (`tiles/`, `leaflet/`, `index.html`) einfach neb
 | `--label` | Text im Marker (Sprechblase bzw. Terminal `~/<label>`) | `hier` |
 | `--retina` | zusätzlich @2x-Kacheln für hochauflösende Bildschirme (etwa 4× so viel Speicher) | aus |
 | `--pixel [4\|2]` | 8-Bit-Look für jeden Stil (siehe [8-Bit-Modus](#8-bit-modus)), Pixel 4-fach (Schrift Silkscreen) oder 2-fach (VT323) | aus |
-| `--streets-only` | nur Straßennetz, Wasser und Ortsnamen (Poster-Look); mit `--all` nach `out/<stil>-<schrift>-streets` | aus |
 
 **Dateien**
 
@@ -279,6 +281,7 @@ tools/deploy-site.sh [--no-build]      # baut mit --site --missing und veröffen
 | **Cyberpunk Day** / **Neon Cyberpunk** | Space Mono | 🟢 easy | maptoposter „neon_cyberpunk“ (MIT) → [Details](#cyberpunk-day--neon-cyberpunk) |
 | **Datamosh** / **Signalverlust** | Fira Code | 🔴 dangerzone | eigener Entwurf: kaputte Bilddaten → [Details](#datamosh--signalverlust) |
 | **Klötzchen** / **Klötzchen Nacht** | Departure Mono | 🟠 heavy | eigener Entwurf (Arbeitstitel): Stadt aus Spielsteinen → [Details](#klötzchen--klötzchen-nacht) |
+| **Klötzchen 3D** / **Klötzchen 3D Nacht** | Departure Mono | 🟠 heavy | wie Klötzchen, Gebäude als Türme aus Spielwürfeln in Schrägansicht → [Details](#klötzchen--klötzchen-nacht) |
 | **Grimdark Asche** / **Grimdark** | IM Fell English, Orts- und Ortsteilnamen SV Basic Manual Bold | 🔴 dangerzone | eigener Entwurf (Arbeitstitel): düstere Gotik, bemalt wie eine Miniatur → [Details](#grimdark-asche--grimdark) |
 
 **Renderzeit** (gemessen auf einem 8-Kern-Rechner: 154 Retina-Kacheln auf Zoom 16 um die Bielefelder Innenstadt, je Stil ein Lauf. Gemessen sind die in der Tabelle genannten Stile; die übrigen sind nach ihren Effekten eingeordnet, z. B. Sonnenaufgang wie Stadtlichter. Bei zwei Angaben gilt die erste für hell, die zweite für dunkel):
@@ -412,6 +415,7 @@ Eigener Entwurf, Arbeitstitel, Schrift Departure Mono. Die allgemeine Idee von F
 - Spielfeld mit feinem Raster. Gebäude bestehen aus ganzen Spielsteinen in einem festen Raster (wie die Rasterpunkte bei CMYK): Eine Zelle ist entweder ein ganzer Stein oder leer, kein Gebäuderand schneidet einen Stein ab. Sieben eigene Farben nach OSM-ID, jeder Stein mit Lichtkante, Schattenkante und Schlagschatten.
 - Planetiler fasst in der Altstadt viele Häuser zu einem Objekt zusammen (ID endet auf 0). Diese Blöcke werden als bunter Haufen aus Zweiersteinen gezeichnet, sonst wären sie einfarbig.
 - Renderzeit: 41 s für 198 Retina-Kacheln auf Zoom 16 (eigener Durchgang für die Steine).
+- **Klötzchen 3D** / **Klötzchen 3D Nacht**: dieselben Steine als Türme in Schrägansicht. Je angefangene 6 m Gebäudehöhe ein Würfel, jeder Würfel um einen halben Stein nach oben links versetzt; der Grundriss bleibt an seinem Platz, so passen die Kacheln weiter zu Leaflet. 37 s für 154 Retina-Kacheln auf Zoom 16.
 
 #### Grimdark Asche / Grimdark
 

@@ -181,19 +181,13 @@ def ensure_glyphs():
         run(tool, tmp, str(dest))
 
 
-# --streets-only: nur Straßennetz, Wasser und Ortsnamen (Poster-Look wie maptoposter); Straßennamen, Schilder,
-# Bahn, Gebäude, Landnutzung und POIs fallen weg. DROP gewinnt vor KEEP.
-STREETS_KEEP = ["background", "water", "water-intermittent", "waterway-*", "highway-*", "bridge-*", "tunnel-*", "label_*"]
-STREETS_DROP = ["highway-name-*", "highway-shield-*", "highway-area", "*railway*", "waterway_*label"]
-
-
-def build_style(toml_path, font=None, center=None, pixel=False, streets=False, figs_at=None):
+def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
     """styles/<name>.toml + style/base.json (OSM Bright) -> fertiger Stil, Titel, Namensnennung.
     center (lat, lon): Mittelpunkt für das Koordinatengitter (graticule = true im Stil).
     figs_at (mbtiles, (süd, west, nord, ost)): Daten und Ausschnitt für die Figuren (figures im Stil).
     pixel: 8-Bit-Modus (2 oder 4 = Pixelgröße), Pixelschriften dann nur in ganzen Rasterschritten; bei 4 jede Schrift
     genau ein Rasterschritt groß und Beschriftungen zwei Stufen früher, weil die Kachel zwei Stufen gröber gerendert
-    wird (sonst fehlen Straßennamen und POIs). streets: siehe STREETS_KEEP."""
+    wird (sonst fehlen Straßennamen und POIs)."""
     t = tomllib.loads(Path(toml_path).read_text())
     s = json.loads((ROOT / "style" / "base.json").read_text())
     font = font or t.get("font", "Noto Sans")
@@ -246,9 +240,6 @@ def build_style(toml_path, font=None, center=None, pixel=False, streets=False, f
                     l.setdefault(kind, {}).update(   # 8 Bit mit Pixelschrift: eigene text-font (Orbitron …) nicht, sonst
                         {k: v for k, v in props.items()   # stünden Ortsnamen in einer glatten Schrift im Pixelraster
                          if (k.startswith(prefixes) or k == "visibility") and not (k == "text-font" and pixel and "grid" in fcfg)})
-        if streets and (any(fnmatch.fnmatch(l["id"], g) for g in STREETS_DROP)
-                        or not any(fnmatch.fnmatch(l["id"], g) for g in STREETS_KEEP)):
-            lay["visibility"] = "none"
         if pixel:  # Stil wie auf der Zielzoomstufe auswerten, nur 1/pixel so groß gezeichnet (siehe zoom_shift)
             dz = pixel.bit_length() - 1
             for kind in ("paint", "layout"):
@@ -1038,7 +1029,7 @@ def colour_order(outdir, configs):
     lab = {}
     for n, c in configs.items():   # je (Gruppe, Familie, Modus) die erste normale Variante
         key = (c.get("category"), c.get("family"), c.get("mode"))
-        if key not in lab and not c.get("pixel") and not c.get("streets") and (outdir / n / "tiles").exists():
+        if key not in lab and not c.get("pixel") and (outdir / n / "tiles").exists():
             lab[key] = tile_lab(outdir / n)
     for cat in {k[0] for k in lab}:
         fams = {f for c, f, _ in lab if c == cat}
@@ -1118,9 +1109,9 @@ def refresh_anim(a, style_file, out, mb, font):
     meta, cfg = tomllib.loads(Path(style_file).read_text()), json.loads((out / "config.json").read_text())
     if not meta.get("anim") and not cfg.get("anim"):
         return
-    style = (build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, bbox(a.lat, a.lon, a.radius + 1)))[0]
+    style = (build_style(style_file, font, (a.lat, a.lon), a.pixel, (mb, bbox(a.lat, a.lon, a.radius + 1)))[0]
              if {"candles", "breath", "figfx"} & set(meta.get("anim", {})) and not a.pixel else {})
-    set_anim(out, cfg, anim_cfg(meta, style, a.pixel or a.streets_only))
+    set_anim(out, cfg, anim_cfg(meta, style, a.pixel))
 
 
 def write_previews(outdir):
@@ -1173,7 +1164,7 @@ def reindex(outdir, label=None):
                    marker=dict(meta.get("marker", {"type": "leaflet"}),
                                label=label or cfg.get("marker", {}).get("label", "hier")),
                    title=f"{meta.get('title', st.stem)} · {cfg['font']}",
-                   anim=anim_cfg(meta, {}, cfg.get("pixel") or cfg.get("streets"),   # Kerzenplätze aus dem letzten Lauf
+                   anim=anim_cfg(meta, {}, cfg.get("pixel"),   # Kerzenplätze aus dem letzten Lauf
                                  ((cfg.get("anim") or {}).get("candles") or {}).get("points"),
                                  ((cfg.get("anim") or {}).get("breath") or {}).get("points"),
                                  (cfg.get("anim") or {}).get("figfx")))
@@ -1255,14 +1246,12 @@ def build_site(a):
         cat = meta.get("category", "standard")
         if meta.get("family") in cfg.get("exclude", []):  # nur README, nicht auf der öffentlichen Vorschau
             continue
-        # Schriften der Gruppe, dazu für Gruppen/Familien in pixel = [...] eine 8-Bit-Variante (Schalter "8 Bit") und für
-        # Gruppen in streets = [...] eine Nur-Straßen-Variante (Schalter "Straßen") in der ersten Schrift
+        # Schriften der Gruppe, dazu für Gruppen/Familien in pixel = [...] eine 8-Bit-Variante (Schalter "8 Bit")
         site_fonts = [meta["site_font"]] if "site_font" in meta else cfg["fonts"][cat]  # z. B. Phosphor: VT323
-        variants = [(f, False, False) for f in site_fonts]
-        variants += [("Silkscreen", 4, False)] if {cat, meta.get("family")} & set(cfg.get("pixel", [])) else []
-        variants += [(site_fonts[0], False, True)] if cat in cfg.get("streets", []) else []
-        for font, s.pixel, s.streets_only in variants:
-            suffix = "-8bit" if s.pixel else "-streets" if s.streets_only else ""
+        variants = [(f, False) for f in site_fonts]
+        variants += [("Silkscreen", 4)] if {cat, meta.get("family")} & set(cfg.get("pixel", [])) else []
+        for font, s.pixel in variants:
+            suffix = "-8bit" if s.pixel else ""
             out = site / f"{st.stem}-{font.lower().replace(' ', '-')}{suffix}"
             wanted.add(out)
             done = out / "config.json"
@@ -1272,9 +1261,9 @@ def build_site(a):
             if keep and (old.get("retina"), old.get("zmin"), old.get("zmax")) == (s.retina, z0, z1):
                 refresh_anim(s, st, out, mb, font)
                 continue
-            jobs.append((st, out, font, s.pixel, s.streets_only, keep))
+            jobs.append((st, out, font, s.pixel, keep))
     t0 = time.time()
-    for i, (st, out, font, s.pixel, s.streets_only, keep) in enumerate(jobs):
+    for i, (st, out, font, s.pixel, keep) in enumerate(jobs):
         status(stil=f"{i + 1}/{len(jobs)}" + (f" ETA {time.strftime('%H:%M', time.localtime(eta))}" if i else ""))
         render(s, st, out, mb, font, standalone=False, keep=keep)  # keep: nur fehlende Kacheln (z. B. @2x)
         eta = t0 + (time.time() - t0) / (i + 1) * len(jobs)  # ponytail: Mittel über alle Stile, Aquarell/CMYK dauern länger
@@ -2598,17 +2587,17 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     # ponytail: high zooms only near the marker; Leaflet upscales z(detail_from-1) outside
     d = bbox(a.lat, a.lon, min(a.radius, a.detail_radius))
     fb = bbox(a.lat, a.lon, a.radius + 1)   # Figuren bis 1 km über den Rand (Leaflet zeigt bei z15 etwas mehr)
-    style, title, attribution, font = build_style(style_file, font, (a.lat, a.lon), a.pixel, a.streets_only, (mb, fb))
+    style, title, attribution, font = build_style(style_file, font, (a.lat, a.lon), a.pixel, (mb, fb))
     # Fingerabdruck aller Eingaben: Style-JSON (Figuren, Bahnen, Sprite-Name mit Inhalts-Hash stecken darin), Stil-TOML,
     # Ausschnitt/Format und die mbtiles. ponytail: Python-Code (stain_png, dither_tiles …) fehlt, dann --force
     # [anim] läuft nur im Browser: nicht im Fingerabdruck, sonst rendert jede Änderung an Wolken alle Kacheln neu
     toml_text = strip_anim(Path(style_file).read_text())
     params = [a.lat, a.lon, a.zoom, a.radius, a.viewport, a.retina, a.detail_from, a.detail_radius, a.format,
-              a.colors, a.pixel, a.streets_only, mb.stat().st_mtime, toml_text]
+              a.colors, a.pixel, False, mb.stat().st_mtime, toml_text]   # False: früher --streets-only, hält alte Hashes gültig
     fp = hashlib.sha256(json.dumps([style, params], sort_keys=True, default=str).encode()).hexdigest()[:16]
     done = out / "config.json"
     meta = tomllib.loads(Path(style_file).read_text())
-    anim = anim_cfg(meta, style, a.pixel or a.streets_only)
+    anim = anim_cfg(meta, style, a.pixel)
     if not a.force and done.exists() and (old := json.loads(done.read_text())).get("hash") == fp:
         set_anim(out, old, anim)  # nur [anim] geändert: Konfiguration nachtragen, Kacheln bleiben
         print(f"unverändert, übersprungen: {out}")
@@ -2762,7 +2751,7 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     cfg = dict(lat=a.lat, lon=a.lon, zmin=zmin, zmax=zmax, retina=a.retina,
                detail_from=a.detail_from, bounds=[[b[0], b[1]], [b[2], b[3]]],
                detail=[[d[0], d[1]], [d[2], d[3]]], attribution=attribution,
-               style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, streets=a.streets_only, hash=fp, anim=anim)
+               style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, hash=fp, anim=anim)
     meta = tomllib.loads(Path(style_file).read_text())  # Gliederung der Vorschau
     cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
                family=meta.get("family", meta.get("title", Path(style_file).stem)), order=meta.get("order", 50),
@@ -2818,8 +2807,6 @@ def main():
                    "Darstellung auf Handys und hochauflösenden Bildschirmen (etwa 4× so viel Speicher)")
     g.add_argument("--pixel", type=int, nargs="?", const=4, default=0, choices=[2, 4],
                    help="Pixel-Look wie in alten Computerspielen; --pixel allein = grobe Pixel, --pixel 2 = feinere")
-    g.add_argument("--streets-only", action="store_true",
-                   help="nur Straßen, Wasser und Ortsnamen, ohne Gebäude und Symbole (Poster-Look)")
     g = p.add_argument_group("Dateien")
     g.add_argument("--out", metavar="ORDNER", help="Zielordner (Standard: out/<stilname>)")
     g.add_argument("--format", choices=["png", "webp"], default="png",
@@ -2880,7 +2867,7 @@ def main():
         else:              # Vorschau: nur die Vorschau-Schrift des Stils
             todo = [meta.get("preview_font", meta.get("font", "Fira Sans"))]
         for font in todo:
-            out = ROOT / "out" / f"{st.stem}-{font.lower().replace(' ', '-')}{'-streets' if a.streets_only else ''}"
+            out = ROOT / "out" / f"{st.stem}-{font.lower().replace(' ', '-')}"
             if a.missing and (out / "index.html").exists():
                 refresh_anim(a, st, out, mb, font)
                 continue
