@@ -228,7 +228,7 @@ Bold    = { file = "caveat/Caveat[wght].ttf", wght = 700 }
 Italic  = { file = "caveat/Caveat[wght].ttf", wght = 500 }
 scale   = 1.2        # kleine x-Höhe
 
-["Alegreya Sans"]   # humanistische Grotesk mit echter Kursive (Aquarell), Huerta Tipográfica, OFL
+["Alegreya Sans"]   # humanistische Grotesk mit echter Kursive (Linolschnitt; früher Aquarell), Huerta Tipográfica, OFL
 group = "display"   # nicht in der sans-Gruppe, sonst rendert --all-fonts sie für jeden Stil
 Regular = { file = "alegreya-sans/AlegreyaSans-Regular.ttf" }
 Bold    = { file = "alegreya-sans/AlegreyaSans-Bold.ttf" }

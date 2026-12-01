@@ -2295,6 +2295,105 @@ def mosaic(img, ox, oy, k, cfg, z=None):
     return np.where((e < g)[..., None], hexc(cfg.get("grout_color", "#d9d0bf")), out)
 
 
+def linocut(img, ox, oy, k, cfg, z=None):
+    """Linolschnitt (linocut = {…} im Stil, Nutzerwunsch 2026-12-01): Papier, Schwarz und eine Zweitfarbe. Jeder Pixel
+    wird als Anteil a einer Druckfarbe gelesen (Gerade Papier→ink bzw. Papier→ink2, die mit dem kleineren Rest gewinnt);
+    a ≥ solid = volle Farbe, a ≤ blank = Papier, dazwischen Schnittlinien (Hohleisen) der Breite a mit eigener Richtung
+    je Tonband (bands/angles), gewellt (bend) und an- und abschwellend. Ränder per Weltrauschen ausgefranst (warp),
+    Papierflecken in der Farbe (speck). Alles an Weltkoordinaten, daher nahtlos."""
+    import numpy as np
+    hexc = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    h, w, _ = img.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    u, v = ox + (xx + .5) / k, oy + (yy + .5) / k   # Weltpixel
+    ws, wp = cfg.get("warp_scale", 5), cfg.get("warp", 1.2)
+    sx = np.clip(np.round(xx + (vnoise(u / ws, v / ws, 601) - .5) * 2 * wp * k), 0, w - 1).astype(int)
+    sy = np.clip(np.round(yy + (vnoise(u / ws, v / ws, 602) - .5) * 2 * wp * k), 0, h - 1).astype(int)
+    src = img[sy, sx]
+    paper = hexc(cfg.get("paper", "#efe6d2"))
+    inks = [hexc(cfg.get("ink", "#1b1a19")), hexc(cfg.get("ink2", "#c23a2b"))]
+    fit = []   # (Anteil, Rest) je Druckfarbe: Projektion auf die Gerade Papier → Farbe
+    for ink in inks:
+        d = ink - paper
+        a = np.clip(((src - paper) @ d) / (d @ d), 0, 1)
+        fit.append((a, ((src - paper - a[..., None] * d) ** 2).sum(-1)))
+    use2 = fit[1][1] < fit[0][1]
+    a = np.where(use2, fit[1][0], fit[0][0])
+    band = np.digitize(a, cfg.get("bands", [.3, .5, .7]))
+    th = np.radians(np.array(cfg.get("angles", [45, -30, 0, 60]), float))[band]
+    p = cfg.get("period", 3.5)
+    bend = cfg.get("bend", .8) * (vnoise(u / 40, v / 40, 603) - .5) * 2   # in Perioden: Schnitte folgen keiner Linealkante
+    phase = (u * np.cos(th) + v * np.sin(th)) / p + bend
+    swell = (vnoise(u / 9, v / 9, 604) - .5) * cfg.get("swell", .35)   # Schnitt mal breiter, mal schmaler
+    ink = (phase % 1) < a + swell
+    ink = np.where(a >= cfg.get("solid", .85), True, np.where(a <= cfg.get("blank", .08), False, ink))
+    ink &= vnoise(u / 1.6, v / 1.6, 605) > cfg.get("speck", .1)   # Linol nimmt die Farbe nie ganz an
+    return np.where(ink[..., None], np.where(use2[..., None], inks[1], inks[0]), paper)
+
+
+@functools.lru_cache(maxsize=None)
+def glyph_atlas(file, chars, w, h):
+    """Masken (0..1) der Zeichen chars, je w×h Pixel, Grundlinie bei 78 %, Schriftgröße so, dass die Dickte w füllt."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype(str(ROOT / "fonts-src" / file), round(w / .6))
+    out = []
+    for c in chars:
+        im = Image.new("L", (w, h))
+        ImageDraw.Draw(im).text((w / 2, h * .78), c, fill=255, font=font, anchor="ms")
+        out.append(np.asarray(im) / 255)
+    return np.array(out)
+
+
+def ascii_art(img, ox, oy, k, cfg, z=None):
+    """ASCII (ascii = {…} im Stil, Nutzerwunsch 2026-12-01): weltfestes Zeichenraster (cell = [Breite, Höhe] Weltpixel),
+    je Zelle ein Zeichen wie in einem Roguelike. Die häufigste Stilfarbe der Zelle entscheidet (palette/lines setzt
+    post_of(), Linienfarben zählen line_boost-fach): Farbe aus chars (Hex → Zeichen: # Haus, ≈ Wasser …) = dieses
+    Zeichen; Linienfarbe = - / | \\ nach der Lage ihrer Pixel in der Zelle, + an Kreuzungen; sonst ramp nach Helligkeit.
+    Zeichenfarbe = die Stilfarbe, aufgehellt (lift). Ganzzahlige Zellen, daher nahtlos."""
+    import numpy as np
+    hexc = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    h, w, _ = img.shape
+    cw, ch = cfg.get("cell", [5, 10])
+    W, H = round(cw * k), round(ch * k)
+    X, Y = round(ox * k) + np.arange(w), round(oy * k) + np.arange(h)
+    ci, cj = X // W, Y // H
+    lab = (cj - cj.min())[:, None] * (ci.max() - ci.min() + 1) + (ci - ci.min())[None, :]
+    n = lab.max() + 1
+    pal = np.array([hexc(c) for c in cfg["palette"]])
+    P = len(pal)
+    idx = ((img[..., None, :] - pal) ** 2).sum(-1).argmin(-1)
+    lines = [cfg["palette"].index(c) for c in cfg.get("lines", []) if c != cfg["bg"]]   # Ränder in Grundfarbe zählen nicht
+    wt = np.where(np.isin(np.arange(P), lines), cfg.get("line_boost", 3), 1.)
+    wt[cfg["palette"].index(cfg["bg"])] = cfg.get("bg_weight", .5)   # Grund nur, wo wirklich nichts ist
+    dom = np.bincount((lab * P + idx).ravel(), wt[idx].ravel(), n * P).reshape(n, P).argmax(1)
+    # Lage der Pixel der Zellfarbe: Kovarianz → Richtung und Streckung
+    on = (idx == dom[lab]).ravel()
+    lx = np.broadcast_to((X % W)[None, :] - W / 2, (h, w)).ravel()
+    ly = np.broadcast_to((Y % H)[:, None] - H / 2, (h, w)).ravel()
+    m = lambda q: np.bincount(lab.ravel()[on], q[on], n)
+    c0 = np.maximum(m(np.ones_like(lx)), 1)
+    mx, my = m(lx) / c0, m(ly) / c0
+    sxx, syy, sxy = m(lx * lx) / c0 - mx * mx, m(ly * ly) / c0 - my * my, m(lx * ly) / c0 - mx * my
+    ang = np.degrees(.5 * np.arctan2(2 * sxy, sxx - syy)) % 180   # Hauptachse, Bild-y nach unten
+    ev = np.hypot(sxx - syy, 2 * sxy)
+    elong = ev / np.maximum(sxx + syy, 1e-9)
+    ramp = cfg.get("ramp", " .:;=+*#%@")
+    chars = ramp + "-\\|/+" + "".join(cfg.get("chars", {}).values())
+    lum = pal.max(-1)
+    out = np.round(np.clip((lum - lum.min()) / max(1 - lum.min(), 1e-6), 0, 1) * (len(ramp) - 1)).astype(int)[dom]
+    isline = np.isin(dom, lines)
+    out = np.where(isline, np.where(elong < cfg.get("cross", .35), len(ramp) + 4,
+                                    len(ramp) + np.round(ang / 45).astype(int) % 4), out)
+    for i, hx in enumerate(cfg.get("chars", {})):
+        out = np.where(dom == cfg["palette"].index(hx.lower()), len(ramp) + 5 + i, out)
+    col = pal / np.maximum(lum[:, None], 1e-6) * np.clip(cfg.get("lift", .35) + lum, 0, 1)[:, None]
+    atlas = glyph_atlas(cfg.get("font", "ibm-plex-mono/IBMPlexMono-Bold.ttf"), chars, W, H)
+    g = atlas[out[lab], (Y % H)[:, None], (X % W)[None, :]][..., None]
+    bg = hexc(cfg["bg"])
+    return bg * (1 - g) + col[dom][lab] * g
+
+
 def screen(data, light, blend=None):
     """Licht (PNG, Schwarz = nichts) aufhellend über die Kachel legen (Hologramm). blend = "overlay": Ebene auf Grau 0.5
     (Geländeraster). blend = "folie" (helle Partner,
@@ -2349,14 +2448,16 @@ def wc_static(data, post, k=1, z=17):
 
 def post_of(meta):
     """Pixel-Nachbearbeitung eines Stils: (Funktion, Einstellungen) aus watercolor/halftone/glitch = {…}, sonst None."""
-    for key, fn in (("watercolor", watercolor), ("halftone", halftone), ("glitch", glitch)):
+    for key, fn in (("watercolor", watercolor), ("halftone", halftone), ("glitch", glitch), ("linocut", linocut)):
         if key in meta:
             return fn, meta[key]
-    if "mosaic" in meta:   # Steinpalette = Flächen- und Linienfarben des Stils (ohne Schrift)
-        paint = {g: {p: v for p, v in props.items() if not p.startswith("text-")} for g, props in meta.get("paint", {}).items()}
-        hexes = lambda o: sorted(set(re.findall(r"#[0-9a-fA-F]{6}", json.dumps(o))))
-        lines = hexes({g: v.get("line-color") for g, v in paint.items() if "fill-color" not in v and "background-color" not in v})
-        return mosaic, {**meta["mosaic"], "palette": hexes(paint), "lines": lines}
+    for key, fn in (("mosaic", mosaic), ("ascii", ascii_art)):
+        if key in meta:   # Palette = Flächen- und Linienfarben des Stils (ohne Schrift)
+            paint = {g: {p: v for p, v in props.items() if not p.startswith("text-")} for g, props in meta.get("paint", {}).items()}
+            hexes = lambda o: sorted(set(c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}", json.dumps(o))))
+            lines = hexes({g: v.get("line-color") for g, v in paint.items() if "fill-color" not in v and "background-color" not in v})
+            bg = paint.get("background", {}).get("background-color", "#000000").lower()
+            return fn, {**meta[key], "palette": hexes(paint), "lines": lines, "bg": bg}
     return None
 
 

@@ -1,0 +1,117 @@
+# "ASCII" (Arbeitstitel, Nutzerwunsch 2026-12-01): die Karte als Zeichen im Terminal, wie ein Roguelike.
+#   - ascii_art() (make-tiles.py) setzt in ein weltfestes Raster aus 5×10 Weltpixeln je ein Zeichen in der Kartenfarbe:
+#     Häuser #, Wasser ≈, Wiese ", Wald &, Straßen als - / | \ nach ihrer Richtung, sonst Helligkeitsrampe (Boden .)
+#   - ANSI-Terminalfarben auf Schwarz; Schrift scharf obenauf in IBM Plex Mono
+#   - muss sich von Phosphor (einfarbig grün, Flächen, Scanlines) abheben: bunt, keine Flächen, kein CRT
+title = "ASCII"
+category = "nerd"
+mode = "dark"
+family = "ASCII"
+order = 90
+font = "IBM Plex Mono"
+preview_font = "Maple Mono"
+site_font = "IBM Plex Mono"
+fonts = ["mono"]
+text_scale = 1.15
+attribution = "Kartenstil: eigener Entwurf, Karte aus ASCII-Zeichen in Terminalfarben"
+colors = 32
+hide = ["poi_r20", "poi_r7", "road_oneway*", "building-top", "*-hatching"]
+# chars: Flächenfarbe (wie unten in [paint]) → Zeichen; Linienfarben werden - / | \ +, der Rest Helligkeitsrampe
+ascii = { cell = [5, 10], chars = { "#262626" = ".", "#808080" = "#", "#3b78ff" = "≈", "#13a10e" = "\"", "#0b6b0b" = "&" }, lift = 0.15 }
+
+[paint."background"]
+background-color = "#0c0c0c"
+[paint."landuse-*"]
+fill-color = "#262626"
+fill-opacity = 1
+[paint."park"]
+fill-color = "#13a10e"
+[paint."landcover-*"]
+fill-color = "#13a10e"
+fill-opacity = 1
+[paint."landuse-cemetery"]
+fill-color = "#13a10e"
+[paint."landcover-wood"]
+fill-color = "#0b6b0b"
+[paint."landcover-sand"]
+fill-color = "#c19c00"
+
+[paint."water*"]
+fill-color = "#3b78ff"
+line-color = "#3b78ff"
+
+[paint."building"]
+fill-color = "#808080"
+fill-outline-color = "#808080"
+
+[paint."highway-*"]
+line-color = "#c0c0c0"
+[paint."bridge-*"]
+line-color = "#c0c0c0"
+[paint."tunnel-*"]
+line-color = "#767676"
+[paint."*-primary*"]
+line-color = "#f9f1a5"
+[paint."*-trunk*"]
+line-color = "#f9f1a5"
+[paint."*-motorway*"]
+line-color = "#e74856"
+[paint."*-casing"]
+line-color = "#0c0c0c"
+[paint."highway-area"]
+fill-color = "#767676"
+fill-outline-color = "#767676"
+[paint."aeroway-*"]
+fill-color = "#767676"
+line-color = "#767676"
+[paint."*-path"]
+line-color = "#c19c00"
+[paint."*railway*"]
+line-color = "#b4009e"
+[paint."boundary_*"]
+line-color = "#767676"
+
+[paint."*label*"]
+text-color = "#61d6d6"
+text-halo-color = "#0c0c0c"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."label_*"]
+text-color = "#61d6d6"
+text-halo-color = "#0c0c0c"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."highway-name-*"]
+text-color = "#f2f2f2"
+text-halo-color = "#0c0c0c"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."highway-name-major"]
+text-color = "#f9f1a5"
+[paint."poi_*"]
+text-color = "#d670d6"
+text-halo-color = "#0c0c0c"
+text-halo-width = 2
+text-halo-blur = 0
+[paint."water*label"]
+text-color = "#3b78ff"
+[paint."airport"]
+text-color = "#d670d6"
+text-halo-color = "#0c0c0c"
+
+# >>> Akzent-Beschriftung: Straßennummern ohne weißes Schild, nach Straßenklasse gefärbt
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#e74856", ["trunk", "primary"], "#f9f1a5", "#c0c0c0"]
+text-halo-color = "#0c0c0c"
+text-halo-width = 1.5
+# <<<
+
+[marker]
+type = "terminal"
+color = "#61d6d6"
+color2 = "#13a10e"
+bg = "#0c0c0c"
+fg = "#f2f2f2"

@@ -1,0 +1,139 @@
+# "Oszilloskop" (Arbeitstitel, Nutzerwunsch 2026-12-01): Vektorbildschirm, der Elektronenstrahl zeichnet nur Linien.
+#   - keine Flächen: Gebäude, Wasser und Wald nur als Umriss, Straßen als einzelne Strahlspur
+#   - P7-Phosphor: bläulich-weißer Kern, gelbgrünes Nachleuchten als weicher Schein (line-blur) um jede Linie
+#   - Helligkeit nach Rang wie die Strahlintensität: Hauptstraßen hell, Nebenstraßen und Wege gedimmt
+#   - muss sich von Phosphor (grüne Flächenstufen, Scanlines) und Bluecron (Petrol, Glasdächer) abheben: kein CRT-Overlay
+title = "Oszilloskop"
+category = "nerd"
+mode = "dark"
+family = "Oszilloskop"
+order = 89
+font = "JetBrains Mono"
+preview_font = "Maple Mono"
+site_font = "JetBrains Mono"
+fonts = ["mono"]
+text_scale = 1.1
+attribution = "Kartenstil: eigener Entwurf nach Vektorbildschirmen und Oszilloskopen (P7-Phosphor)"
+colors = 64   # weiche Nachleucht-Verläufe
+hide = ["poi_r20", "road_oneway*", "building-top", "*-hatching", "highway-area", "aeroway-area", "road_area_pier"]
+
+[paint."background"]
+background-color = "#030605"
+[paint."landuse-*"]
+fill-opacity = 0
+[paint."park"]
+fill-opacity = 0
+[paint."landcover-*"]
+fill-opacity = 0
+[paint."water*"]
+fill-opacity = 0
+line-color = "#9fd4ff"
+[paint."building"]
+fill-opacity = 0
+
+# Strahlspur: Kern nach Rang, Ränder = Nachleuchten (weich, gelbgrün)
+[paint."highway-*"]
+line-color = "#6f8fa6"
+[paint."bridge-*"]
+line-color = "#6f8fa6"
+[paint."tunnel-*"]
+line-color = "#3b5263"
+[paint."*-secondary-tertiary*"]
+line-color = "#b8d6ec"
+[paint."*-primary*"]
+line-color = "#e6f4ff"
+[paint."*-trunk*"]
+line-color = "#e6f4ff"
+[paint."*-motorway*"]
+line-color = "#ffffff"
+[paint."*-casing"]
+line-color = "#8fd14f"
+line-blur = 3
+line-opacity = 0.18
+[paint."*-primary*-casing"]
+line-color = "#8fd14f"
+line-opacity = 0.35
+[paint."*-trunk*-casing"]
+line-color = "#8fd14f"
+line-opacity = 0.35
+[paint."*-motorway*-casing"]
+line-color = "#a8e86a"
+line-blur = 4
+line-opacity = 0.45
+[paint."*-path"]
+line-color = "#4f6b7d"
+[paint."*railway*"]
+line-color = "#9fd4ff"
+[paint."boundary_*"]
+line-color = "#3b5263"
+
+# Umrisse statt Flächen, darunter der gleiche Schein
+[outlines.building]
+color = "#7fa6c2"
+width = 0.8
+minzoom = 14
+[outlines.water]
+color = "#9fd4ff"
+width = 1
+[outlines.landcover-wood]
+color = "#5e8a3a"
+width = 0.8
+[outlines.park]
+color = "#5e8a3a"
+width = 0.6
+
+[[layers]]
+id = "building-schein"
+source-layer = "building"
+like = "building"
+type = "line"
+minzoom = 14
+paint = { line-color = "#8fd14f", line-width = 3, line-blur = 3, line-opacity = 0.18 }
+[[layers]]
+id = "water-schein"
+source-layer = "water"
+like = "water"
+type = "line"
+paint = { line-color = "#8fd14f", line-width = 4, line-blur = 4, line-opacity = 0.2 }
+
+[paint."*label*"]
+text-color = "#e6f4ff"
+text-halo-color = "#2f5a1c"
+text-halo-width = 2
+text-halo-blur = 2
+[paint."label_*"]
+text-color = "#e6f4ff"
+text-halo-color = "#2f5a1c"
+text-halo-width = 2
+text-halo-blur = 2
+[paint."highway-name-*"]
+text-color = "#b8d6ec"
+text-halo-color = "#030605"
+[paint."highway-name-major"]
+text-color = "#e6f4ff"
+[paint."poi_*"]
+text-color = "#a8e86a"
+text-halo-color = "#030605"
+[paint."water*label"]
+text-color = "#9fd4ff"
+text-halo-color = "#030605"
+[paint."airport"]
+text-color = "#a8e86a"
+text-halo-color = "#030605"
+
+# >>> Akzent-Beschriftung: Straßennummern ohne weißes Schild, nach Straßenklasse heller
+[layout."*shield*"]
+icon-image = ""
+text-size = 12
+[paint."*shield*"]
+text-color = ["match", ["get", "class"], "motorway", "#ffffff", ["trunk", "primary"], "#e6f4ff", "#b8d6ec"]
+text-halo-color = "#030605"
+text-halo-width = 1.5
+# <<<
+
+[marker]
+type = "terminal"
+color = "#a8e86a"
+color2 = "#5e8a3a"
+bg = "#030605"
+fg = "#e6f4ff"
