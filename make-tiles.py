@@ -1305,7 +1305,8 @@ def build_site(a):
             keep = a.missing and done.exists()
             old = json.loads(done.read_text()) if keep else {}
             z0, z1 = map(int, s.zoom.split("-"))  # neue Zoomstufe/@2x: fehlende Kacheln ergänzen
-            if keep and (old.get("retina"), old.get("zmin"), old.get("zmax")) == (s.retina, z0, z1):
+            if keep and (old.get("retina"), old.get("zmin"), old.get("zmax"), sum(old.get("bounds", []), [])) \
+                    == (s.retina, z0, z1, list(bbox(s.lat, s.lon, s.radius))):  # neuer Radius: Randkacheln ergänzen
                 refresh_anim(s, st, out, mb, font)
                 continue
             jobs.append((st, out, font, s.pixel, keep))
