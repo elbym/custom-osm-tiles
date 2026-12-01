@@ -2,3 +2,4 @@
 // als klassisches Skript mit globalem pixelfx, weil Chrome ES-Module von file:// nicht lädt (out/index.html).
 export { createFx, createFrame, clearFrame, composite } from "pixelfx";
 export * as candle from "./fx/candle.js";   // eigene Kopie mit Option motes
+export * as wolke from "./fx/wolken.js";   // eigene Wolke aus weather/clouds, für [anim] clouds pixel = true

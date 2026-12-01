@@ -3,7 +3,8 @@
 // Module von file:// nicht lädt. Gemeinsam für template.html (eine Karte) und streifen.html (je Streifen eine Pane).
 //   mapAnim(map, c, pane) -> [Leaflet-Ebenen]; c = Variantenkonfiguration mit c.anim aus make-tiles.py
 //   candles: pixelfx fire/candle (vendor/pixelfx.js) an den Kerzenplätzen aus candles() in make-tiles.py
-//   clouds:  weiche Wolken (CSS-Verläufe), treiben mit dem Wind über den Kartenausschnitt, Schatten am Boden
+//   clouds:  weiche Wolken (CSS-Verläufe) oder mit pixel = true pixelfx-Pixelwolken (src/fx/wolken.js), treiben mit
+//            dem Wind über den Kartenausschnitt, Schatten am Boden
 // Ruhig bei prefers-reduced-motion (ein Standbild), keine Arbeit in verborgenen Tabs (requestAnimationFrame ruht).
 const ANIM_STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ANIM_ITEMS = [];   // je Ebene { live(), step(dt) }; eine Schleife für alle
@@ -117,10 +118,15 @@ function animCandles(map, cfg, pane) {
 // Kartenausschnitt (bounds plus eine Wolkengröße Rand) und kommen am anderen Rand wieder herein. Jede Wolke = ein div
 // aus mehreren radialen Verläufen in em (1 em = size/100 m), font-size in CSS-Pixeln je em, damit Zoomen nur eine Zahl ändert.
 // shadow: Deckkraft des Schattens am Boden, versetzt nach shadow_dir um lift Meter (Sonne gegenüber).
+// pixel = true (Anime, Nutzerwunsch 2026-12-01): statt der Verläufe je Wolke ein 120 × 64-Canvas mit der pixelfx-Wolke,
+// 1 Rahmenpixel = 1 em, Optionen palette/tone; der Schatten ist dieselbe Wolke schwarz (shadow_color gilt dann nicht).
 function animClouds(map, cfg, bounds, pane) {
   const n = cfg.count ?? 5, sz = cfg.size ?? 400, col = cfg.color ?? '#ffffff', op = cfg.opacity ?? 0.6;
   const wind = cfg.wind ?? 12, dir = (cfg.dir ?? 70) * Math.PI / 180, lift = cfg.lift ?? 120;
   const sdir = (cfg.shadow_dir ?? 135) * Math.PI / 180, shadow = cfg.shadow ?? 0.18;
+  const P = cfg.pixel && window.pixelfx, BH = P ? 64 : 80;   // Wolkenkasten 120 × BH em
+  const popts = {};
+  if (P) for (const k of ['palette', 'tone']) if (k in cfg) popts[k] = cfg[k];
   const [[s, w], [nn, e]] = bounds, lat0 = (s + nn) / 2, mlat = 111320, mlon = 111320 * Math.cos(lat0 * Math.PI / 180);
   const span = [(e - w) * mlon + 2 * sz, (nn - s) * mlat + 2 * sz];   // Wanderfläche in Metern (Ost, Nord)
   const rgba = (c, a) => `color-mix(in srgb, ${c} ${+(a * 100).toFixed(1)}%, transparent)`;   // jede CSS-Farbe
@@ -136,12 +142,20 @@ function animClouds(map, cfg, bounds, pane) {
       this._el.style.cssText = `position:absolute;overflow:hidden;pointer-events:none;mask-image:${fade};mask-composite:intersect;-webkit-mask-composite:source-in`;
       this._c = Array.from({ length: n }, (_, k) => {
         const mk = (c, a) => {
-          const d = L.DomUtil.create('div', '', this._el);
-          d.style.cssText = `position:absolute;left:0;top:0;width:120em;height:80em;will-change:transform;background:${puff(c, a, k)}`;
+          const d = L.DomUtil.create(P ? 'canvas' : 'div', '', this._el);
+          d.style.cssText = `position:absolute;left:0;top:0;width:120em;height:${BH}em;will-change:transform;`
+            + (P ? `image-rendering:pixelated;opacity:${a}` + (c ? '' : ';filter:brightness(0)') : `background:${puff(c, a, k)}`);
+          if (P) Object.assign(d, { width: 120, height: BH });
           return d;
         };
-        return { sh: shadow ? mk(cfg.shadow_color ?? '#000000', shadow) : null, cl: mk(col, op),
-                 u: animRand(k, 1), v: animRand(k, 2), sp: wind * (0.75 + animRand(k, 3) * 0.5), t0: performance.now() / 1000 };
+        const o = { sh: shadow ? mk(P ? null : cfg.shadow_color ?? '#000000', shadow) : null, cl: mk(col, op),
+                    u: animRand(k, 1), v: animRand(k, 2), sp: wind * (0.75 + animRand(k, 3) * 0.5), t0: performance.now() / 1000 };
+        if (P) {
+          o.fx = P.createFx(P.wolke, { ...popts, x: 60, y: 50, seed: 1 + Math.floor(animRand(k, 7) * 97), flip: animRand(k, 8) < .5 });
+          o.fx.update(animRand(k, 9) * 12);   // nicht alle im Gleichtakt
+          Object.assign(o, { frame: P.createFrame(120, BH), img: new ImageData(120, BH), ctx: o.cl.getContext('2d') });
+        }
+        return o;
       });
       map.on('zoomstart', this._hide, this).on('zoomend viewreset moveend resize', this._fit, this);
       this._fit();
@@ -160,11 +174,11 @@ function animClouds(map, cfg, bounds, pane) {
       this._el.style.display = '';
       this.step(0);
     },
-    step() {
+    step(dt = 0) {
       const t = performance.now() / 1000;
       const place = (d, ex, ny) => {   // Meter (Ost, Nord) ab Südwest der Wanderfläche -> Layer-Pixel, Mitte der Wolke
         const p = map.latLngToLayerPoint([s + (ny - sz) / mlat, w + (ex - sz) / mlon]);
-        d.style.transform = `translate3d(${p.x - this._o.x - 60 * this._fs}px, ${p.y - this._o.y - 40 * this._fs}px, 0)`;
+        d.style.transform = `translate3d(${p.x - this._o.x - 60 * this._fs}px, ${p.y - this._o.y - BH / 2 * this._fs}px, 0)`;
       };
       for (const o of this._c) {
         const run = o.sp * (t - o.t0);
@@ -172,10 +186,19 @@ function animClouds(map, cfg, bounds, pane) {
         const ny = ((o.v * span[1] + run * Math.cos(dir)) % span[1] + span[1]) % span[1];
         if (o.sh) place(o.sh, ex + lift * Math.sin(sdir), ny + lift * Math.cos(sdir));
         place(o.cl, ex, ny);
+        if (o.fx && (dt || !o.drawn)) {   // Pixelwolke: Ballen atmen; Schatten = Kopie des Bildes
+          o.drawn = true;
+          o.fx.update(dt);
+          P.clearFrame(o.frame);
+          o.fx.draw(o.frame);
+          P.composite(o.frame, o.img.data, null);
+          o.ctx.putImageData(o.img, 0, 0);
+          if (o.sh) { const g = o.sh.getContext('2d'); g.clearRect(0, 0, 120, BH); g.drawImage(o.cl, 0, 0); }
+        }
       }
     },
   });
   const layer = new Layer();
-  ANIM_ITEMS.push({ live: () => map.hasLayer(layer) && layer._el?.style.display !== 'none', step: () => layer.step() });
+  ANIM_ITEMS.push({ live: () => map.hasLayer(layer) && layer._el?.style.display !== 'none', step: dt => layer.step(dt) });
   return layer;
 }
