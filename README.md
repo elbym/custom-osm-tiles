@@ -650,7 +650,7 @@ Gemessen an 80 Retina-Kacheln um die Sparrenburg (Zoom 16; Stile Clear, Papier, 
 ## Wie es technisch funktioniert
 
 1. **Planetiler** (Podman) baut aus dem Geofabrik-Extrakt einmalig `data/<area>.mbtiles` (OpenMapTiles-Schema). Zum Aktualisieren die Datei löschen.
-2. **tileserver-gl** (Podman) rendert den Stil. Das Skript fragt nur die nötigen Kacheln ab, vier gleichzeitig, reduziert sie mit pngquant auf eine Farbpalette und komprimiert sie mit oxipng nach.
+2. **tileserver-gl** (Podman) rendert den Stil. Das Skript fragt nur die nötigen Kacheln ab, vier gleichzeitig (Karten mit Beschriftung als große Blöcke von 12 × 12 Kacheln, die es zerschneidet; sonst wären Namen an Kachelrändern abgeschnitten), reduziert sie mit pngquant auf eine Farbpalette und komprimiert sie mit oxipng nach.
 3. Der Container wird danach gestoppt. Das Ergebnis ist rein statisch.
 
 Namensnennung auf der Karte: © OpenStreetMap-Mitwirkende (ODbL), © OpenMapTiles, dazu das `attribution` des Stils.

@@ -1234,6 +1234,7 @@ def tileserver(style, tag, mb):
     n = by_memory(100)
     cfg = json.loads((ROOT / "style" / "config.json").read_text())
     cfg["options"]["minRendererPoolSizes"] = cfg["options"]["maxRendererPoolSizes"] = [n, n, max(1, n // 2)]
+    cfg["options"]["maxSize"] = BLOCK * 512   # Blöcke, siehe cutter(); zählt Retina-Pixel
     conf = DATA / f"config-{tag}.json"
     conf.write_text(json.dumps(cfg))
     name = f"tiles-{PORT}"
@@ -1366,6 +1367,53 @@ OXIPNG = shutil.which("oxipng") or shutil.which(str(Path.home() / ".cargo/bin/ox
 def parent(url):
     """Elternkachel für --pixel; jede wird von vier Kindern (und @2x) gebraucht."""
     return fetch(url)
+
+
+BLOCK = 12   # Kacheln je Kante eines Blocks (cutter()); @2x 6144 px, dekodiert ~110 MB
+
+
+def cutter(base, jobs):
+    """Kacheln mit Beschriftung aus großen Blöcken schneiden (Nutzerwunsch 2027-01-01): tileserver-gl platziert Namen je
+    Kachel, an den Rändern waren sie deshalb abgeschnitten ("Kriemhil|dstraße"). Innerhalb eines Blocks (ein Bild der
+    Static-API, pixelgleich mit den Kacheln) gibt es keine Nähte; BLOCK Kacheln reichen für die öffentliche Vorschau,
+    größere Gebiete haben nur noch zwischen den Blöcken welche (Aufträge dann nach get.order sortieren). tileMargin von tileserver-gl genügt nicht, damit
+    platziert weiter jede Kachel für sich. jobs: alle (z, x, y, Suffix), die gebraucht werden; liefert get(z, x, y, Suffix) -> PIL-Bild."""
+    from PIL import Image
+    span, locks = {}, {}
+    for z, x, y, sfx in jobs:
+        a = span.setdefault((z, sfx), [x, y, x, y])
+        a[:] = min(a[0], x), min(a[1], y), max(a[2], x), max(a[3], y)
+
+    @functools.lru_cache(maxsize=3)
+    def block(z, sfx, x, y, w, h):
+        n = 2 ** z
+        lon = (x + w / 2) / n * 360 - 180
+        lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + h / 2) / n))))
+        data = fetch(f"{base}/static/{lon:.9f},{lat:.9f},{z}/{w * 256}x{h * 256}{sfx}.png")
+        im = Image.open(io.BytesIO(data))
+        im.load()
+        return im
+
+    def place(z, x, y, sfx):   # Block einer Kachel: Ecke und Größe
+        x0, y0, x1, y1 = span[z, sfx]
+        n = BLOCK * 2 // max(2, int(sfx[1:2] or 1))   # @3x (8 Bit): 8, sonst sprengt das Bild die GL-Grenze (8192 px)
+        bx, by = x0 + (x - x0) // n * n, y0 + (y - y0) // n * n
+        return bx, by, min(n, x1 - bx + 1), min(n, y1 - by + 1)
+
+    def get(z, x, y, sfx):
+        bx, by, w, h = place(z, x, y, sfx)
+        with locks.setdefault((z, sfx, bx, by), threading.Lock()):   # jeden Block nur einmal holen
+            im = block(z, sfx, bx, by, w, h)
+        s = im.width // w
+        return im.crop(((x - bx) * s, (y - by) * s, (x - bx + 1) * s, (y - by + 1) * s))
+    get.order = lambda j: (j[0], j[3], *place(*j))   # Sortierschlüssel: blockweise abarbeiten, sonst wird oft neu geholt
+    return get
+
+
+def png(im, fmt="PNG"):
+    buf = io.BytesIO()
+    im.save(buf, fmt, **({"compress_level": 1} if fmt == "PNG" else {"quality": 80}))
+    return buf.getvalue()
 
 
 def ihash(a, b, seed):
@@ -2597,6 +2645,8 @@ def wc_tile(base, z, x, y, sfx, post):
     n = 2 ** z
     def get(i, j):
         try:
+            if callable(base):   # cutter(): Karte samt Beschriftung (glitch)
+                return np.asarray(base(z, x + i, y + j, sfx).convert("RGB"))
             return np.asarray(Image.open(io.BytesIO(parent(f"{base}/{z}/{(x + i) % n}/{y + j}{sfx}.png"))).convert("RGB"))
         except OSError:  # außerhalb der Welt (Pol): Mitte wiederholen
             return get(0, 0)
@@ -2731,30 +2781,48 @@ def split_labels(style, shift=True):
     return m, lab
 
 
-def snap_labels(li, text, n, b):
+def snap_labels(li, text, b):
     """Beschriftung ins 8-Bit-Raster: MapLibre setzt sie auf Bruchteile von Pixeln, Striche liegen dann halb in zwei
     b×b-Blöcken und keiner bekommt genug (Querbalken verschwinden). Je Beschriftung (zusammenhängende Pixel der
     Ebene) die Verschiebung um 0 bis b-1 Bildpixel wählen, bei der die Schrift die Blöcke am eindeutigsten
-    füllt oder frei lässt. li: Palettenindex je Bildpixel (-1 = leer), text: Schriftmaske."""
+    füllt oder frei lässt. li: Palettenindex je Bildpixel (-1 = leer), text: Schriftmaske, Seiten Vielfache von b."""
     import numpy as np
     from scipy import ndimage
     lab, _ = ndimage.label(ndimage.binary_dilation(li >= 0, iterations=b))
     out = np.full_like(li, -1)
     for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        sl = tuple(slice(q.start // b * b, -(-q.stop // b) * b) for q in sl)   # auf ganze Blöcke
         own = lab[sl] == i
         part, tpart = np.where(own, li[sl], -1), text[sl] & own
         best = None
         for dy in range(b):
             for dx in range(b):
-                tmp = np.zeros(li.shape, bool)
-                tmp[sl] = np.roll(tpart, (dy, dx), (0, 1))  # Rand der Region ist leer (Dilatation), kein Umlauf
-                c = tmp.reshape(n, b, n, b).sum((1, 3))
+                tmp = np.roll(tpart, (dy, dx), (0, 1))  # Rand der Region ist leer (Dilatation), kein Umlauf
+                c = tmp.reshape(tmp.shape[0] // b, b, tmp.shape[1] // b, b).sum((1, 3))
                 score = np.minimum(c, b * b - c).sum()
                 if best is None or score < best[0]:
                     best = (score, dy, dx)
         shifted = np.roll(part, best[1:], (0, 1))
         out[sl] = np.where(shifted >= 0, shifted, out[sl])
     return out
+
+
+def snap_tiles(lis, is_text, b):
+    """snap_labels() über Gruppen von BLOCK × BLOCK Kacheln statt je Kachel, sonst rückt ein Name diesseits und jenseits
+    einer Kachelgrenze verschieden weit und zerfranst dort. lis: {Kacheldatei: Palettenindizes}, wird ersetzt."""
+    import numpy as np
+    groups = {}
+    for f in lis:
+        z, x, y = int(f.parts[-3]), int(f.parts[-2]), int(f.stem)
+        groups.setdefault((z, x // BLOCK, y // BLOCK), []).append((f, x % BLOCK, y % BLOCK))
+    for g in groups.values():
+        s = lis[g[0][0]].shape[0]
+        big = np.full((BLOCK * s, BLOCK * s), -1, np.int8)
+        for f, x, y in g:
+            big[y * s:y * s + s, x * s:x * s + s] = lis[f]
+        big = snap_labels(big, (big >= 0) & is_text[np.maximum(big, 0)], b)
+        for f, x, y in g:
+            lis[f] = big[y * s:y * s + s, x * s:x * s + s].copy()
 
 
 def dither_tiles(files, toml_path, retina):
@@ -2803,6 +2871,9 @@ def dither_tiles(files, toml_path, retina):
     flat += [0] * (768 - len(flat))
     blocks = lambda m: m.reshape(n, PIXEL_SS, n, PIXEL_SS).transpose(0, 2, 1, 3).reshape(n, n, -1, 1)
     near = lambda img, p: (((img[..., None, :].astype(float) - p) ** 2).sum(-1)).argmin(-1)
+    b = 2 * PIXEL_SS  # Beschriftung eine Stufe feiner gerendert (split_labels)
+    lis = {f: np.where(l[..., 3] > 127, near(l[..., :3], lpal), -1).astype(np.int8) for f, l in labs.items()}
+    snap_tiles(lis, is_text, b)
     out = []
     for f in files:
         idx = (blocks(near(maps[f], pal)) == np.arange(len(pal))).sum(2).argmax(-1)  # je Block die häufigste Farbe
@@ -2823,11 +2894,7 @@ def dither_tiles(files, toml_path, retina):
         idx = np.where(edge & (friends > 0), dark, idx)
         for i, c, mask in textures:
             idx = np.where((idx == i) & mask, c, idx)
-        # Beschriftung: deckende Pixel auf die Beschriftungspalette, ins Raster rücken, je Block entscheiden
-        l = labs[f]
-        li = np.where(l[..., 3] > 127, near(l[..., :3], lpal), -1)
-        b = 2 * PIXEL_SS  # Beschriftung eine Stufe feiner gerendert (split_labels)
-        li = snap_labels(li, (li >= 0) & is_text[np.maximum(li, 0)], n, b)
+        li = lis[f]  # Beschriftung: je Block entscheiden
         cnt = (li.reshape(n, b, n, b).transpose(0, 2, 1, 3).reshape(n, n, -1, 1) == np.arange(len(lpal))).sum(2)
         tc = np.where(is_text, cnt, 0)
         need = b * b * 4 / 9
@@ -2997,7 +3064,7 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
         style, labels = split_labels(style, shift=bool(a.pixel) or not (wc or holo or mini or bricks))  # 8-Bit: eine Stufe feiner
     stains = meta.get("stains")  # Versuch: Flecken eingebacken
     colors = a.colors or meta.get("colors", 32)  # colors im Stil: weiche Verläufe (Lichthöfe) brauchen mehr als 32
-    crops = []   # --pixel: (Kachel, URL der Beschriftungs-Vorfahrkachel ohne Basis, f, qx, qy)
+    crops = []   # --pixel: (Kachel, Beschriftungs-Vorfahrkachel (z, x, y, Suffix), f, qx, qy)
     with tileserver(style, out.name, mb) as base:
         if not keep:  # keep: vorhandene Kacheln behalten (z. B. nur @2x ergänzen)
             shutil.rmtree(out / "tiles", ignore_errors=True)
@@ -3012,28 +3079,39 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
         if ext == "png" and not shutil.which("pngquant"):
             sys.exit("pngquant fehlt (für --format png): sudo dnf install pngquant, oder --format webp")
 
+        path = lambda z, x, y, sfx: out / "tiles" / str(z) / str(x) / f"{y}{sfx}.{ext}"
+        count = len(jobs)
+        if keep:
+            jobs = [j for j in jobs if not path(*j).exists()]
+        glitched = wc and wc[0] is glitch and not a.pixel   # Schrift steckt in der Karte, braucht Nachbarn
+        baked = not (a.pixel or wc or holo or mini or bricks)   # Karte samt Beschriftung in einem Durchgang
+        if glitched:
+            cut = cutter(base, [(z, x + i, y + j, sfx) for z, x, y, sfx in jobs for i in (-1, 1) for j in (-1, 1)])
+        elif baked:
+            cut = cutter(base, jobs)
+        if glitched or baked:
+            jobs = sorted(jobs, key=cut.order)
+
         def get(job):
             z, x, y, sfx = job
-            f = out / "tiles" / str(z) / str(x) / f"{y}{sfx}.{ext}"
-            if keep and f.exists():
-                return None
+            f = path(*job)
             f.parent.mkdir(parents=True, exist_ok=True)
             if a.pixel:  # 8-Bit: Viertel der Elternkachel; Palette, Muster und @2x erst in dither_tiles()
                 if sfx:
                     return None
                 n, fl = a.pixel.bit_length() - 1, a.pixel // 2  # Zoomstufen nach oben; Beschriftung eine weniger
-                crops.append((f, f"/{z - n + 1}/{x >> n - 1}/{y >> n - 1}@{PIXEL_SS}x.png", fl, x % fl, y % fl))
+                crops.append((f, (z - n + 1, x >> n - 1, y >> n - 1, f"@{PIXEL_SS}x"), fl, x % fl, y % fl))
                 f.write_bytes(lowres(parent(f"{base}/{z - n}/{x >> n}/{y >> n}@{PIXEL_SS}x.png"),
                                      a.pixel, x % a.pixel, y % a.pixel))
                 return f
             elif wc or holo or mini or bricks:  # Gebäude, Bemalung, Beschriftung und pngquant erst in weiteren Durchgängen
                 if ext != "png":
                     sys.exit("watercolor/halftone/glitch/holo nur mit PNG")
-                data = wc_tile(base, z, x, y, sfx, wc) if wc else fetch(f"{base}/{z}/{x}/{y}{sfx}.png")
+                data = wc_tile(cut if glitched else base, z, x, y, sfx, wc) if wc else fetch(f"{base}/{z}/{x}/{y}{sfx}.png")
                 f.write_bytes(data if crisp else quantize(data, colors))
                 return f
             else:
-                data = fetch(f"{base}/{z}/{x}/{y}{sfx}.{ext}")
+                data = png(cut(*job), "WEBP" if ext == "webp" else "PNG")
                 if stains and ext == "png":
                     data = stain_png(data, x, y, stains)
             if ext == "png":  # Palette mit wenigen Farben, ohne Dithering (gemessen: kleiner als WebP, gleiche Qualität)
@@ -3044,7 +3122,6 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
         # tileserver-gl rendert parallel (Renderer-Pools in style/config.json); so viele Anfragen gleichzeitig
         with ThreadPoolExecutor(POST_WORKERS if wc or stains else WORKERS) as pool:
             written = [f for f in progress(pool.map(get, jobs), len(jobs), tag) if f]
-        count = len(jobs)
     if a.pixel and holo:  # 8-Bit-Hologramm: Licht auf der ganzen Vorfahrkachel, jedes Kind schneidet sich sein Stück heraus,
         # dann pixelt dither_tiles() alles zusammen. Eine Stufe feiner als die Karte (wie die Beschriftung): Planetiler
         # hat in z13 fast keine Gebäude (Innenstadt: 1 statt 216 in z14), z15 in 8 Bit kommt sonst aus z13
@@ -3079,9 +3156,11 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     if a.pixel:
         parent.cache_clear()
         with tileserver(labels, out.name + "-labels", mb) as base:
+            cut = cutter(base, [c[1] for c in crops])
+            crops.sort(key=lambda c: cut.order(c[1]))
             with ThreadPoolExecutor(WORKERS) as pool:
                 list(progress(pool.map(lambda c: c[0].with_suffix(".labels.png").write_bytes(
-                    lowres(parent(base + c[1]), *c[2:])), crops), len(crops), f"{tag} Text"))
+                    lowres(png(cut(*c[1])), *c[2:])), crops), len(crops), f"{tag} Text"))
         status(kacheln=f"{tag} 8-Bit {len(written)}")
         written = dither_tiles(written, style_file, a.retina)
     def zxy(f):  # Kacheldatei -> z, x, y, Suffix
@@ -3121,9 +3200,12 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     if crisp and not a.pixel:  # 8-Bit: Beschriftung hat dither_tiles() schon eingebacken
         parent.cache_clear()
         with tileserver(labels, out.name + "-labels", mb) as base:
+            cut = cutter(base, [zxy(f) for f in written])
+            written.sort(key=lambda f: cut.order(zxy(f)))
             def lab(f):
                 z, x, y, sfx = zxy(f)
-                f.write_bytes(quantize(over(f.read_bytes(), fetch(f"{base}/{z}/{x}/{y}{sfx}.png")), colors))
+                data, text = f.read_bytes(), cut(z, x, y, sfx)
+                f.write_bytes(quantize(over(data, png(text)), colors))
             with ThreadPoolExecutor(WORKERS) as pool:
                 list(progress(pool.map(lab, written), len(written), f"{tag} Text"))
     status(kacheln=f"{tag} oxipng {len(written)}")
