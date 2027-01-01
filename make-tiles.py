@@ -2636,6 +2636,26 @@ def ascii_art(img, ox, oy, k, cfg, z=None):
     return bg * (1 - g) + col[dom][lab] * g
 
 
+def ascii_gap(data, labels, x, y, cfg):
+    """ASCII: Zeichenzellen unter der Beschriftung (samt Rand) leeren, sonst laufen die Zeichen durch Straßennamen und
+    Nummern (Nutzerwunsch 2027-01-01). Ganze Zellen im selben weltfesten Raster wie ascii_art().
+    ponytail: eine Zelle auf der Kachelgrenze sieht nur die Schrift der eigenen Kachel, ihr Zeichen kann halb stehen."""
+    import numpy as np
+    from PIL import Image
+    im, a = np.array(Image.open(io.BytesIO(data)).convert("RGB")), np.asarray(labels.convert("RGBA"))[..., 3] > 60
+    n = a.shape[0]
+    k = n // 256
+    (cw, ch), t = cfg.get("cell", [5, 10]), np.arange(n)
+    ci, cj = (x * n + t) // round(cw * k), (y * n + t) // round(ch * k)
+    ci, cj = ci - ci[0], cj - cj[0]
+    hit = np.zeros((cj[-1] + 1, ci[-1] + 1), bool)
+    yy, xx = np.nonzero(a)
+    hit[cj[yy], ci[xx]] = True
+    hit[:, 1:-1] |= hit[:, :-2] | hit[:, 2:]   # eine Zelle Luft links und rechts, sonst stehen Zeichen in den Wortlücken
+    im[hit[cj][:, ci]] = [int(cfg["bg"][i:i + 2], 16) for i in (1, 3, 5)]
+    return png(Image.fromarray(im))
+
+
 def screen(data, light, blend=None):
     """Licht (PNG, Schwarz = nichts) aufhellend über die Kachel legen (Hologramm). blend = "overlay": Ebene auf Grau 0.5
     (Geländeraster). blend = "folie" (helle Partner,
@@ -3224,6 +3244,8 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
             def lab(f):
                 z, x, y, sfx = zxy(f)
                 data, text = f.read_bytes(), cut(z, x, y, sfx)
+                if wc and wc[0] is ascii_art:
+                    data = ascii_gap(data, text, x, y, wc[1])
                 f.write_bytes(quantize(over(data, png(text)), colors))
             with ThreadPoolExecutor(WORKERS) as pool:
                 list(progress(pool.map(lab, written), len(written), f"{tag} Text"))
