@@ -27,6 +27,12 @@ candles = { image = "kerzen", glow = "#ff8a2a", opacity = 0.85 }
 # deshalb rückt [layout."poi_*"] icon-offset das Siegel um tail/2 nach unten auf den Punkt und text-offset den Namen unter die Streifen
 poi_badge = { wax = "#b3201a", parchment = "#ddd0b3", ink = "#2e2a3e", tail = 12 }
 
+# Geländerelief (add_relief(), Nutzerwunsch 2027-01-01): Hänge im Licht von oben links, wie die Bemalung der Dächer
+[relief]
+shade = 0.18           # Stärke der Schummerung; auf fast schwarzem Grund sieht man vor allem das Licht
+exaggerate = 3.0       # Überhöhung
+smooth_m = 8           # glättet Gräben und Ackerfurchen
+
 [paint."background"]
 background-color = "#0d1216"
 [paint."landuse-*"]

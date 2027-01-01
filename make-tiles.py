@@ -1246,7 +1246,7 @@ def reindex(outdir, label=None):
         meta = tomllib.loads(st.read_text())
         cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
                    family=meta.get("family", meta.get("title", st.stem)),
-                   attribution=", ".join(filter(None, [meta.get("attribution", ""), cfg.get("lod2")])),
+                   attribution=", ".join(filter(None, [meta.get("attribution", ""), *cfg.get("credits", [cfg.get("lod2")])])),
                    order=meta.get("order", 50), overlay=meta.get("overlay"),
                    marker=dict(meta.get("marker", {"type": "leaflet"}),
                                label=label or cfg.get("marker", {}).get("label", "hier")),
@@ -1273,12 +1273,16 @@ def tileserver(style, tag, mb):
     cfg = json.loads((ROOT / "style" / "config.json").read_text())
     cfg["options"]["minRendererPoolSizes"] = cfg["options"]["maxRendererPoolSizes"] = [n, n, max(1, n // 2)]
     cfg["options"]["maxSize"] = BLOCK * 512   # Blöcke, siehe cutter(); zählt Retina-Pixel
+    rel = style.get("metadata", {}).get("relief")   # add_relief(): Schummerung als zweite Datenquelle
+    if rel:
+        cfg["data"]["relief"] = {"mbtiles": "relief.mbtiles"}
     conf = DATA / f"config-{tag}.json"
     conf.write_text(json.dumps(cfg))
     name = f"tiles-{PORT}"
     run("podman", "run", "-d", "--rm", "--replace", "--name", name,  # --replace: Rest eines abgebrochenen Laufs
         "-p", f"127.0.0.1:{PORT}:8080",
         "-v", f"{ROOT / 'style'}:/data:Z", "-v", f"{mb}:/data/tiles.mbtiles:ro,Z",
+        *(["-v", f"{DATA / rel}:/data/relief.mbtiles:ro,Z"] if rel else []),
         "-v", f"{built}:/data/style.json:ro,Z", "-v", f"{conf}:/data/config.json:ro,Z",
         TILESERVER, "--config", "/data/config.json")
     try:
@@ -1767,17 +1771,18 @@ LOD2_MINZOOM = 15   # darunter sind Dächer zu klein für das Relief
 
 
 def utm32(lat, lon):
-    """WGS84 -> UTM Zone 32 (E, N) in m (Krüger-Reihe)."""
+    """WGS84 -> UTM Zone 32 (E, N) in m (Krüger-Reihe); Zahlen oder numpy-Raster."""
+    import numpy as np
     f = 1 / 298.257222101
     n = f / (2 - f)
     A = 0.9996 * 6378137.0 / (1 + n) * (1 + n * n / 4 + n ** 4 / 64)
     al = (n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240)
-    phi, lam = math.radians(lat), math.radians(lon - 9)
+    phi, lam = np.radians(lat), np.radians(lon - 9)
     c = 2 * math.sqrt(n) / (1 + n)
-    t = math.sinh(math.atanh(math.sin(phi)) - c * math.atanh(c * math.sin(phi)))
-    xi, eta = math.atan2(t, math.cos(lam)), math.atanh(math.sin(lam) / math.sqrt(1 + t * t))
-    E = eta + sum(a * math.cos(2 * j * xi) * math.sinh(2 * j * eta) for j, a in enumerate(al, 1))
-    N = xi + sum(a * math.sin(2 * j * xi) * math.cosh(2 * j * eta) for j, a in enumerate(al, 1))
+    t = np.sinh(np.arctanh(np.sin(phi)) - c * np.arctanh(c * np.sin(phi)))
+    xi, eta = np.arctan2(t, np.cos(lam)), np.arctanh(np.sin(lam) / np.sqrt(1 + t * t))
+    E = eta + sum(a * np.cos(2 * j * xi) * np.sinh(2 * j * eta) for j, a in enumerate(al, 1))
+    N = xi + sum(a * np.sin(2 * j * xi) * np.cosh(2 * j * eta) for j, a in enumerate(al, 1))
     return 500000 + A * E, A * N
 
 
@@ -2394,6 +2399,202 @@ def relief(gx, gy, z, cfg):
     mpp = 156543.03 * math.cos(lat) / 2 ** zt
     rel = dem - ndimage.gaussian_filter(dem, cfg.get("relief_m", 2500) / mpp, mode="nearest")
     return ndimage.map_coordinates(rel, [v - ty0 * 256, u - tx0 * 256], order=3, mode="nearest")
+
+
+DGM1 = "https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/"   # GeoTIFF, 1-km-Kacheln, EPSG:25832
+DGM1_CREDIT = "Gelände: GeoBasis NRW DGM1 (dl-de/zero-2-0)"
+DGM1_MINZOOM = 15   # darunter reicht der Ausschnitt (--viewport) zu weit über --radius hinaus: Terrain Tiles
+TERRAIN_CREDIT = ("Höhendaten: Terrain Tiles (AWS Open Data); Europe terrain data produced using Copernicus data and information "
+                  "funded by the European Union - EU-DEM layers; SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey")
+
+
+@functools.cache
+def dgm_index():
+    """{"467_5762": Dateiname} aller DGM1-Kacheln; die Namen enthalten das Jahr der Befliegung. Einmal geholt, in
+    data/dgm1/index.json gecacht; dgm_load() holt es neu, wenn eine Datei umbenannt wurde."""
+    f = ROOT / "data" / "dgm1" / "index.json"
+    if not f.exists():
+        names = re.findall(r'"(dgm1_32_(\d+)_(\d+)_1_nw_\d+\.tif)"', fetch(DGM1 + "index.json").decode())
+        f.parent.mkdir(parents=True, exist_ok=True)
+        part = f.with_suffix(".part")
+        part.write_text(json.dumps({f"{e}_{n}": name for name, e, n in names}))
+        part.rename(f)
+    return json.loads(f.read_text())
+
+
+@functools.lru_cache(maxsize=48)
+def dgm_tile(e, n):
+    """Geländehöhe in m (DHHN2016, ohne Gebäude, Bewuchs und Brücken) einer 1-km-Kachel: 1000×1000 float32, Zeile 0 im
+    Norden, Werte in Pixelmitte, Lücken NaN; None = keine Kachel (außerhalb von NRW). Gecacht in data/dgm1/ als
+    16-Bit-PNG in cm über dem tiefsten Punkt (0,8 statt 2,5 MB)."""
+    import numpy as np
+    from PIL import Image, PngImagePlugin
+    name = dgm_index().get(f"{e}_{n}")
+    if not name:
+        return None
+    f = ROOT / "data" / "dgm1" / f"{e}_{n}.png"
+    if not f.exists():
+        h = np.array(Image.open(io.BytesIO(fetch(DGM1 + name))), np.float32)
+        gap = h < -1000   # NoData -9999
+        low = float(h[~gap].min()) if not gap.all() else 0
+        cm = np.where(gap, 65535, np.clip(np.round((h - low) * 100), 0, 65534)).astype(np.uint16)
+        info = PngImagePlugin.PngInfo()
+        info.add_text("low", repr(low))
+        part = f.with_suffix(".part")
+        Image.fromarray(cm).save(part, "PNG", pnginfo=info)
+        part.rename(f)
+    im = Image.open(f)
+    cm = np.array(im)
+    return np.where(cm == 65535, np.nan, cm / 100 + float(im.text["low"])).astype(np.float32)
+
+
+def dgm_load(keys):
+    """DGM1-Kacheln (e, n) vorab parallel in den Cache laden; True, wenn mindestens eine existiert."""
+    def get(key):
+        try:
+            return dgm_tile(*key) is not None
+        except urllib.error.HTTPError as err:
+            if err.code != 404:
+                raise
+            return None
+    with ThreadPoolExecutor(WORKERS) as pool:
+        got = list(pool.map(get, keys))
+    if None in got:   # Datei umbenannt (neues Jahr): Verzeichnis einmal neu holen
+        (ROOT / "data" / "dgm1" / "index.json").unlink()
+        dgm_index.cache_clear()
+        got = [dgm_tile(*key) is not None for key in keys]
+    return any(got)
+
+
+def tile_lonlat(z, x, y, n, pad=0):
+    """Breite und Länge (Grad) der n×n Pixelmitten einer Kartenkachel, pad Pixel Rand."""
+    import numpy as np
+    t = (np.arange(-pad, n + pad) + .5) / n
+    lon = (x + t) / 2 ** z * 360 - 180
+    lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + t) / 2 ** z))))
+    return np.broadcast_to(lat[:, None], (len(t), len(t))), np.broadcast_to(lon, (len(t), len(t)))
+
+
+def dgm_keys(z, x, y, margin):
+    """(e, n) der 1-km-Kacheln unter einer Kartenkachel samt Rand in m."""
+    w = lambda i: (x + i) / 2 ** z * 360 - 180
+    b = lambda j: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + j) / 2 ** z))))
+    c = [utm32(b(j), w(i)) for i in (0, 1) for j in (0, 1)]
+    span = lambda i: range(int((min(p[i] for p in c) - margin) // 1000), int((max(p[i] for p in c) + margin) // 1000) + 1)
+    return [(e, n) for e in span(0) for n in span(1)]
+
+
+def terrain_slope(z, x, y, n):
+    """Steigung (Ost, Süd; m je m) des Terrain-Tiles-DEM an den Pixelmitten einer Kartenkachel. EU-DEM hat ~25 m Raster,
+    also DEM-Stufe 12, auf ~1,5 Pixel geglättet; eine DEM-Kachel Rand, daher nahtlos."""
+    import numpy as np
+    from scipy import ndimage
+    zt = 12
+    t, f = (np.arange(n) + .5) / n, 256 * 2.0 ** (zt - z)
+    u, v = (x + t) * f, (y + t) * f
+    tx0, tx1, ty0, ty1 = (int(c // 256) + d for c, d in ((u[0], -1), (u[-1], 1), (v[0], -1), (v[-1], 1)))
+    dem = np.concatenate([np.concatenate([dem_tile(zt, i, j) for i in range(tx0, tx1 + 1)], 1)
+                          for j in range(ty0, ty1 + 1)], 0)
+    mpp = 156543.03 * math.cos(math.atan(math.sinh(math.pi * (1 - 2 * (y + .5) / 2 ** z)))) / 2 ** zt
+    at = np.meshgrid(v - ty0 * 256 - .5, u - tx0 * 256 - .5, indexing="ij")
+    return [ndimage.map_coordinates(ndimage.gaussian_filter(dem, 1.5, order=o, mode="nearest") / mpp, at, order=1,
+                                    mode="nearest") for o in ((0, 1), (1, 0))]
+
+
+def dgm_slope(z, x, y, n, smooth):
+    """Steigung (Ost, Süd) aus dem DGM1 an den Pixelmitten und ihr Gewicht 0..1: am Rand der Daten (Landesgrenze) fällt es
+    über 60 m auf 0. Gemischt werden die Steigungen, nicht die Höhen, sonst gäbe der Versatz der Modelle eine Stufe."""
+    import numpy as np
+    from scipy import ndimage
+    m = int(4 * smooth) + 70
+    keys = dgm_keys(z, x, y, m)
+    e0, n1 = min(k[0] for k in keys), max(k[1] for k in keys) + 1
+    E, N = utm32(*tile_lonlat(z, x, y, n))
+    c, r = E - e0 * 1000 - .5, n1 * 1000 - N - .5
+    c0, r0 = int(c.min()) - m, int(r.min()) - m
+    H = np.full((int(r.max()) + m + 2 - r0, int(c.max()) + m + 2 - c0), np.nan, np.float32)
+    for e, k in keys:
+        t = dgm_tile(e, k)
+        if t is None:
+            continue
+        top, left = (n1 - 1 - k) * 1000 - r0, (e - e0) * 1000 - c0   # Ecke der Kachel im Fenster
+        ys, xs = (slice(max(q, 0), max(min(q + 1000, size), 0)) for q, size in ((top, H.shape[0]), (left, H.shape[1])))
+        H[ys, xs] = t[ys.start - top:ys.stop - top, xs.start - left:xs.stop - left]
+    gap = np.isnan(H)
+    if gap.all():
+        return None
+    weight = None
+    if gap.any():
+        weight = np.clip((ndimage.distance_transform_edt(~gap) - 4 * smooth) / 60, 0, 1)
+        H = H[tuple(ndimage.distance_transform_edt(gap, return_distances=False, return_indices=True))]
+    at = [r - r0, c - c0]
+    out = [ndimage.map_coordinates(ndimage.gaussian_filter(H, smooth, order=o), at, order=1) for o in ((0, 1), (1, 0))]
+    return *out, 1 if weight is None else ndimage.map_coordinates(weight, at, order=1)
+
+
+def shade_tile(z, x, y, cfg, dgm):
+    """Schummerung einer Kartenkachel: (PNG 512×512, also @2x scharf, Terrain Tiles verwendet?, DGM1 verwendet?). Schwarz =
+    Schatten, Weiß = Licht, eben = durchsichtig. Licht von oben links wie in mini_paint(). dgm: DGM1 verfügbar."""
+    import numpy as np
+    from PIL import Image
+    fine = dgm_slope(z, x, y, 512, cfg.get("smooth_m", 4)) if dgm and z >= DGM1_MINZOOM else None
+    gx, gy, w = fine or (0, 0, 0)
+    far = np.min(w) < 1   # Lücken im DGM1 oder kleine Zoomstufe
+    if far:
+        tx, ty = terrain_slope(z, x, y, 512)
+        gx, gy = tx * (1 - w) + gx * w, ty * (1 - w) + gy * w
+    k = cfg.get("exaggerate", 2)
+    gx, gy = gx * k, gy * k
+    lit = (gx + gy) / math.sqrt(2) / np.sqrt(1 + gx * gx + gy * gy)   # steigt es nach Südosten, liegt der Hang im Licht
+    a = np.clip(np.abs(lit) * cfg.get("shade", .35) * 2, 0, 1)
+    im = np.zeros((512, 512, 2), np.uint8)
+    im[..., 0], im[..., 1] = np.where(lit > 0, 255, 0), np.round(a * 255)
+    buf = io.BytesIO()
+    Image.fromarray(im, "LA").convert("RGBA").save(buf, "PNG", compress_level=1)
+    return buf.getvalue(), far, fine is not None
+
+
+def add_relief(style, cfg, tiles, name):
+    """[relief] im Stil (Nutzerwunsch 2027-01-01): Schummerung als Rasterebene unter Wasser, Häusern, Straßen und
+    Beschriftung, über den Flächen; die decken sie also von selbst ab. tiles: gebrauchte Kartenkacheln (z, x, y).
+    Ab z15 in NRW aus dem DGM1, sonst Terrain Tiles. Gibt die Quellenangaben zurück."""
+    dgm = False
+    fine = [t for t in tiles if t[0] >= DGM1_MINZOOM]
+    if fine:
+        keys = sorted({k for t in fine for k in dgm_keys(*t, 4 * cfg.get("smooth_m", 4) + 70)})
+        try:
+            dgm = dgm_load(keys)
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            print(f"DGM1 nicht geladen ({e}), Relief nur aus Terrain Tiles; später mit --force neu rendern", flush=True)
+    f = DATA / f"relief-{name}.mbtiles"
+    f.unlink(missing_ok=True)
+    db = sqlite3.connect(f)
+    db.executescript("create table metadata (name text, value text);"
+                     "create table tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob);"
+                     "create unique index tile_index on tiles (zoom_level, tile_column, tile_row);")
+    zs, used = [t[0] for t in tiles], set()
+    db.executemany("insert into metadata values (?, ?)", {
+        "name": "relief", "format": "png", "type": "overlay", "version": "1", "bounds": "-180,-85,180,85",
+        "minzoom": str(min(zs)), "maxzoom": str(max(zs))}.items())
+    try:
+        with ThreadPoolExecutor(POST_WORKERS) as pool:
+            for (z, x, y), (data, far, near) in zip(
+                    tiles, progress(pool.map(lambda t: shade_tile(*t, cfg, dgm), tiles), len(tiles), "Relief")):
+                db.execute("insert into tiles values (?, ?, ?, ?)", (z, x, 2 ** z - 1 - y, data))
+                used |= {TERRAIN_CREDIT} if far else set()
+                used |= {DGM1_CREDIT} if near else set()
+    except (OSError, http.client.HTTPException) as e:
+        print(f"Terrain Tiles nicht geladen ({e}), Kacheln ohne Relief; später mit --force neu rendern", flush=True)
+        db.close()
+        f.unlink()
+        return []
+    db.commit()
+    db.close()
+    style.setdefault("metadata", {})["relief"] = f.name   # tileserver() bindet die Datei ein
+    style["sources"]["relief"] = {"type": "raster", "url": "mbtiles://{relief}", "tileSize": 256}
+    i = next(i for i, l in enumerate(style["layers"]) if l["id"] == "waterway_tunnel")
+    style["layers"].insert(i, {"id": "relief", "type": "raster", "source": "relief", "paint": {"raster-fade-duration": 0}})
+    return sorted(used)
 
 
 def terrain_grid(img, ox, oy, k, z, cfg, mpp, flat=False):
@@ -3097,6 +3298,13 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
         set_anim(out, old, anim)  # nur [anim] geändert: Konfiguration nachtragen, Kacheln bleiben
         print(f"unverändert, übersprungen: {out}")
         return
+    jobs = [(z, x, y, sfx) for z in range(zmin, zmax + 1)
+            for x, y in (tiles_for(d, z, 0, 0) if z >= a.detail_from else tiles_for(b, z, vw, vh))
+            for sfx in (["", "@2x"] if a.retina else [""])]
+    credits = []   # Quellen, die nur genannt werden, wenn sie verwendet wurden (für --reindex in config.json)
+    if meta.get("relief") and not a.pixel:   # nach dem Fingerabdruck: [relief] steht schon im Stil-TOML
+        pad = range(-1, 2) if post_of(meta) else (0,)   # wc_tile() braucht die Nachbarkacheln
+        credits += add_relief(style, meta["relief"], sorted({(z, x + i, y + j) for z, x, y, _ in jobs for i in pad for j in pad}), out.name)
     wc = post_of(meta)  # Wasserfarben/Druckraster: nur die Karte bearbeiten, Beschriftung danach scharf obenauf
     holo = meta.get("holo")  # Hologramm: Gebäude als eigener Durchgang, holo_light() legt sie aufhellend über die Karte
     if holo:
@@ -3104,15 +3312,15 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     mini = None if a.pixel else meta.get("mini")  # Miniatur-Bemalung (Grimdark): Gebäudemasken als eigener Durchgang
     if mini:
         mbld = mini_split(style)
-    tris, credit = None, None
+    tris = None
     if mini and mini.get("lod2") and zmax >= LOD2_MINZOOM:
         try:
             tris = lod2_load(bbox(a.lat, a.lon, a.radius + .5))
         except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
             print(f"LoD2 nicht geladen ({e}), Dachrelief wird erfunden; später mit --force neu rendern")
         if tris is not None:
-            credit = LOD2_CREDIT
-            attribution = ", ".join(filter(None, [attribution, credit]))
+            credits.append(LOD2_CREDIT)
+    attribution = ", ".join(filter(None, [attribution, *credits]))
     bricks = None if a.pixel else meta.get("bricks")  # Klötzchen: Gebäude aus ganzen Steinen (brick_paint())
     if bricks:
         style, kbld = brick_split(style)
@@ -3126,10 +3334,6 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     with tileserver(style, out.name, mb) as base:
         if not keep:  # keep: vorhandene Kacheln behalten (z. B. nur @2x ergänzen)
             shutil.rmtree(out / "tiles", ignore_errors=True)
-        jobs = [(z, x, y, sfx) for z in range(zmin, zmax + 1)
-                for x, y in (tiles_for(d, z, 0, 0) if z >= a.detail_from else tiles_for(b, z, vw, vh))
-                for sfx in (["", "@2x"] if a.retina else [""])]
-
         ext = "webp" if a.format == "webp" else "png"
         parent.cache_clear()  # gleiche URL (Port 8089) für jeden Stil
         if a.pixel and ext != "png":
@@ -3275,8 +3479,8 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                detail_from=a.detail_from, bounds=[[b[0], b[1]], [b[2], b[3]]],
                detail=[[d[0], d[1]], [d[2], d[3]]], attribution=attribution,
                style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, hash=fp, anim=anim)
-    if credit:
-        cfg["lod2"] = credit  # für --reindex
+    if credits:
+        cfg["credits"] = credits  # für --reindex
     meta = tomllib.loads(Path(style_file).read_text())  # Gliederung der Vorschau
     cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
                family=meta.get("family", meta.get("title", Path(style_file).stem)), order=meta.get("order", 50),
