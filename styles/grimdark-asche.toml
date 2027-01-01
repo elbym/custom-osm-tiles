@@ -23,6 +23,12 @@ candles = { image = "kerzen", glow = "#ff9a3a", opacity = 0.9 }
 # deshalb rückt [layout."poi_*"] icon-offset das Siegel um tail/2 nach unten auf den Punkt und text-offset den Namen unter die Streifen
 poi_badge = { wax = "#a81c16", parchment = "#e6dabf", ink = "#2e2a3e", tail = 12 }
 
+# Geländerelief wie in grimdark.toml, auf hellem Grund trägt vor allem der Schatten
+[relief]
+shade = 0.32
+exaggerate = 3.0
+smooth_m = 8
+
 [paint."background"]
 background-color = "#b9c2c7"
 [paint."landuse-*"]

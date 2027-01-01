@@ -14,6 +14,13 @@ attribution = "Kartenstil: eigener Entwurf nach technischen Zeichnungen (Blaupau
 text_scale = 1.3   # größer als sonst: der Schriftrand wächst mit der Schriftgröße (MapLibre deckelt ihn), sonst schneiden die Linien durch die Schrift
 hide = ["poi_r20", "road_oneway*", "highway-shield-*", "road_shield_us", "building-top"]
 
+# Geländerelief wie in blaupause.toml
+[relief]
+smooth_m = 6
+contours = 5
+contours_far = 20
+color = "#5563ad"
+
 [paint."background"]
 background-color = "#f3f1ea"
 [paint."landuse-*"]

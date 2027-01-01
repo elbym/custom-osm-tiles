@@ -41,7 +41,8 @@ Unentschlossen? Alle Stile nebeneinander: **[Live-Vorschau](https://elbym.github
 11. [8-Bit-Modus](#8-bit-modus)
 12. [Wie es technisch funktioniert](#wie-es-technisch-funktioniert)
 13. [Gebäudehöhen](#gebäudehöhen)
-14. [Lizenz](#lizenz)
+14. [Geländerelief](#geländerelief)
+15. [Lizenz](#lizenz)
 
 Alle Symbole, Muster und Figuren auf einen Blick: **[Sprite-Übersicht](docs/sprites.md)**.
 
@@ -314,6 +315,7 @@ Die Figuren in Anime, Island und den historischen Stilen folgen eigenen Regeln (
 #### Papier
 
 - Warmes Cremeweiß, Sepia-Konturen, Olivgrün, wie eine gedruckte Karte.
+- Höhenlinien in Sepia wie auf einer Wanderkarte, dazu eine zarte Schummerung ([Geländerelief](#geländerelief)).
 - Dunkel: wie auf dunklem Karton.
 
 #### Historisch / Gaslicht
@@ -369,6 +371,7 @@ Stadt bei Nacht von oben, nach einem Nachtfoto:
 #### Blaupause / Lichtpause
 
 - Stadtplan als technische Zeichnung: helle Linien auf Preußischblau, hohle Straßen, Gebäude als Umriss, Wald als Signatur.
+- Höhenlinien alle 5 m ([Geländerelief](#geländerelief)).
 - **Lichtpause** (hell): als Diazo-Kopie, blauviolett auf Weiß.
 
 #### CMYK / CMYK Nacht
@@ -467,6 +470,7 @@ Eigener Entwurf, Arbeitstitel, Schrift SV Basic Manual (Schreibmaschine), Orts- 
 
 - **Grimdark** (dunkel): kalter blaugrauer Stahl, Licht nur in Orange und Rotorange. Häuser als Stahlblöcke, in den Wänden glimmen Spitzbogenfenster. Friedhöfe mit Totenschädeln, Industrie mit abgenutzten Warnstreifen.
 - **Grimdark Asche** (hell): dieselbe Stadt bei kaltem, nebligem Tageslicht.
+- Hänge liegen im Licht von oben links, wie die Dächer ([Geländerelief](#geländerelief)).
 - Rauchschwaden werden in die Kacheln eingerechnet (`stains` mit `blend = "dunst"`). Größere Straßen haben einen Glutschein und Funkenspuren.
 - Bemalung wie bei einer Miniatur (`[mini]` im Stil): Dachrelief aus den echten LoD2-Dächern ([3D-Gebäudemodell LoD2](https://open.nrw/dataset/5d9a8abc-dfd0-4dda-b8fa-165cce4d8065) von Geobasis NRW, Datenlizenz Deutschland – Zero, ab Zoom 15, Download nach `data/lod2/`; außerhalb von NRW erfundene Firste, Aufbauten und Ziegelreihen), dunkle Säume (Wash), körniger Drybrush nur auf dem, was erhaben ist, und Rost. Licht von oben links, alles nahtlos über Kachelgrenzen. Jede Technik hat im Block `[mini]` eine eigene Stärke.
 - Elemente aus der Bildschirm- und Deko-Gestaltung der Vorlage, ohne an Phosphor zu erinnern: Bei Phosphor ist die ganze Karte ein Bildschirm, bei Grimdark ist der Bildschirm ein Gegenstand in der Welt.
@@ -690,6 +694,27 @@ Bis dahin kann `make-tiles.py` die vorbereiteten Höhen schon verwenden: die von
 Sind die Höhen in OSM, kommen sie hier mit dem nächsten Geofabrik-Extrakt an: `data/detmold-regbez.mbtiles` löschen und neu rendern. `data/heights/` kann dann weg.
 
 Grimdark braucht diese Höhen nicht: Der Stil lädt die LoD2-Dächer selbst (ab Zoom 15, nur NRW). Außerhalb von NRW und bei Ladefehlern erfindet er die Dächer; nach einem Ladefehler mit `--force` neu rendern.
+
+## Geländerelief
+
+Mit dem Block `[relief]` zeichnet ein Stil die Form des Geländes: als Schummerung (Licht von oben links) und als Höhenlinien. Beides liegt über den Flächen und unter Wasser, Gebäuden, Straßen und Schrift.
+
+```toml
+[relief]
+shade = 0.15           # Stärke der Schummerung, 0 oder weglassen = aus
+exaggerate = 2.0       # Überhöhung der Schummerung
+smooth_m = 6           # glättet Gräben und Ackerfurchen (m)
+contours = 5           # Abstand der Höhenlinien in m ab z15, 0 oder weglassen = aus
+contours_far = 20      # Abstand in m bis z14 (z12: nur jede fünfte Linie, darunter keine)
+color = "#8a6a45"      # Farbe der Höhenlinien, jede fünfte ist kräftiger
+line_opacity = 0.5     # Deckkraft der Höhenlinien (Standard)
+```
+
+- **Ab z15 in NRW:** [DGM1](https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/) von Geobasis NRW, 1-m-Raster ohne Gebäude und Bewuchs (Datenlizenz Deutschland – Zero). Das Skript lädt nur die nötigen 1-km-Kacheln, je rund 2,5 MB, und behält je 0,8 MB in `data/dgm1/`.
+- **Bis z14 und außerhalb von NRW:** [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (EU-DEM, ca. 25 m, `data/terrain/`), daher deutlich gröber. An der Landesgrenze gehen beide ineinander über.
+- Die Quellenangabe auf der Karte nennt nur, was verwendet wurde.
+- Schlägt der Download fehl, rendert das Skript mit einem Hinweis weiter. Danach mit `--force` neu rendern.
+- Im 8-Bit-Modus und in den README-Vorschaubildern gibt es kein Relief.
 
 ## Lizenz
 

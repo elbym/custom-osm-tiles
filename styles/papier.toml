@@ -13,6 +13,15 @@ site_font = "Literata"   # öffentliche Vorschau (--site); ohne: Schrift der Gru
 text_scale = 1.15
 hide = ["poi_r20", "road_oneway*"]
 
+# Geländerelief (add_relief(), Nutzerwunsch 2027-01-01): Höhenlinien in Sepia wie auf einer Wanderkarte, zarte Schummerung
+[relief]
+shade = 0.15           # Stärke der Schummerung
+exaggerate = 2.0       # Überhöhung
+smooth_m = 6           # glättet Gräben und Ackerfurchen
+contours = 5           # Abstand der Höhenlinien in m ab z15
+contours_far = 20      # Abstand in m bis z14
+color = "#8a6a45"
+
 [paint."background"]
 background-color = "#f4ecd8"
 [paint."landuse-*"]

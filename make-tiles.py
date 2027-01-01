@@ -8,7 +8,7 @@ Beispiel:
 """
 import argparse, fcntl, fnmatch, inspect, functools, gzip, hashlib, http.client, os, re, io, random, sqlite3, struct, tempfile, threading, json, math, shutil, subprocess, sys, time, tomllib, urllib.parse, urllib.error, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -2554,9 +2554,143 @@ def shade_tile(z, x, y, cfg, dgm):
     return buf.getvalue(), far, fine is not None
 
 
+def dem_mosaic(tiles):
+    """Terrain Tiles (Stufe 12) unter den Kartenkacheln, geglättet: (Höhen, x0, y0) mit der Ecke in Weltpixeln der Stufe 12."""
+    import numpy as np
+    from scipy import ndimage
+    span = lambda i: (min(int(t[i] * 2.0 ** (12 - t[0])) for t in tiles) - 1, max(math.ceil((t[i] + 1) * 2.0 ** (12 - t[0])) for t in tiles) + 1)
+    (x0, x1), (y0, y1) = span(1), span(2)
+    with ThreadPoolExecutor(WORKERS) as pool:
+        rows = [list(pool.map(lambda x: dem_tile(12, x, y).astype(np.float32), range(x0, x1))) for y in range(y0, y1)]
+    return ndimage.gaussian_filter(np.block(rows), 1.5), x0 * 256, y0 * 256
+
+
+def contour_features(H, step, min_len, lonlat):
+    """Höhenlinien eines Rasters als GeoJSON-Features, jede fünfte mit w = 1. min_len: kürzere Linien (in Rasterzellen)
+    sind Kuppen und Dellen von wenigen Metern und fallen weg. lonlat: (Spalte, Zeile) -> Länge, Breite in Grad."""
+    import numpy as np
+    from contourpy import contour_generator
+    gen = contour_generator(z=H)
+    feats = []
+    for k in range(math.ceil(np.nanmin(H) / step), math.floor(np.nanmax(H) / step) + 1):
+        lines = []
+        for p in gen.lines(k * step):
+            if np.hypot(*np.diff(p, axis=0).T).sum() >= min_len:
+                lon, lat = lonlat(*simplify(p, .15).T)
+                lines.append([[round(a, 6), round(b, 6)] for a, b in zip(lon.tolist(), lat.tolist())])
+        if lines:
+            feats.append({"type": "Feature", "properties": {"ele": k * step, "w": int(k % 5 == 0)},
+                          "geometry": {"type": "MultiLineString", "coordinates": lines}})
+    return feats
+
+
+def simplify(p, tol):
+    """Douglas-Peucker: Punkte weglassen, die weniger als tol neben der Linie liegen. Geschlossene Linien bleiben zu."""
+    import numpy as np
+    keep = np.zeros(len(p), bool)
+    keep[[0, -1]] = True
+    todo = [(0, len(p) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        d, q = p[b] - p[a], p[a + 1:b] - p[a]
+        n = math.hypot(*d)
+        dist = np.abs(d[0] * q[:, 1] - d[1] * q[:, 0]) / n if n else np.hypot(*q.T)
+        i = int(dist.argmax())
+        if dist[i] > tol:
+            keep[a + 1 + i] = True
+            todo += [(a, a + 1 + i), (a + 1 + i, b)]
+    return p[keep]
+
+
+def contours_far(tiles, step):
+    """Höhenlinien aus Terrain Tiles für die Kartenkacheln bis z14."""
+    import numpy as np
+    H, x0, y0 = dem_mosaic(tiles)
+    size = 256 * 2 ** 12
+    return contour_features(H, step, 12, lambda c, r: (
+        (x0 + c + .5) / size * 360 - 180, np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y0 + r + .5) / size))))))
+
+
+def contours_near(tiles, step, smooth):
+    """Höhenlinien für die Kartenkacheln ab z15 aus dem DGM1, gemittelt auf 4 m. Lücken (Landesgrenze) füllen Terrain
+    Tiles; die Höhen beider Modelle gehen über 200 m ineinander über. Gibt (Features, Terrain Tiles verwendet?) zurück.
+    ponytail: ein Raster für die ganze Fläche (20 km im Quadrat = 100 MB), für größere Radien in Blöcke teilen."""
+    import numpy as np
+    from scipy import ndimage
+    keys = {k for t in tiles for k in dgm_keys(*t, 0)}
+    e0, e1, n0, n1 = min(k[0] for k in keys), max(k[0] for k in keys) + 1, min(k[1] for k in keys), max(k[1] for k in keys) + 1
+    H = np.full(((n1 - n0) * 250, (e1 - e0) * 250), np.nan, np.float32)
+    for e, n in keys:
+        t = dgm_tile(e, n)
+        if t is not None:
+            r, c = (n1 - 1 - n) * 250, (e - e0) * 250
+            H[r:r + 250, c:c + 250] = t.reshape(250, 4, 250, 4).mean((1, 3))
+    lonlat = lambda c, r: [np.degrees(v) for v in utm32_inv(e0 * 1000 + 2 + 4 * np.asarray(c, float), n1 * 1000 - 2 - 4 * np.asarray(r, float))][::-1]
+    gap = np.isnan(H)
+    if gap.any():
+        dem, x0, y0 = dem_mosaic(tiles)
+        lon, lat = lonlat(*np.meshgrid(np.arange(H.shape[1]), np.arange(H.shape[0])))
+        size = 256 * 2 ** 12
+        x, y = (lon + 180) / 360 * size - x0 - .5, (1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * size - y0 - .5
+        far = ndimage.map_coordinates(dem, [y, x], order=1, mode="nearest")
+        w = np.clip(ndimage.distance_transform_edt(~gap) / 50, 0, 1) if not gap.all() else 0
+        H = np.where(gap, far, far * (1 - w) + np.nan_to_num(H) * w)
+    return contour_features(ndimage.gaussian_filter(H, smooth / 4), step, 40, lonlat), gap.any()
+
+
+def add_contours(style, cfg, tiles, dgm, before):
+    """Höhenlinien ([relief] contours/contours_far/color) unter Wasser, Häusern und Straßen, über der Schummerung: bis z14
+    aus Terrain Tiles, ab z15 aus dem DGM1. Auf z12 nur jede fünfte Linie, darunter keine. Gibt die Quellenangaben zurück."""
+    used = set()
+    layers = []
+    far = [t for t in tiles if 12 <= t[0] < DGM1_MINZOOM]
+    near = [t for t in tiles if t[0] >= DGM1_MINZOOM]
+    for name, part, step in (("far", far, cfg.get("contours_far", 0)), ("near", near, cfg.get("contours", 0))):
+        if not (part and step):
+            continue
+        if name == "near" and dgm:
+            # Linien brauchen mehr Glättung als die Schummerung, sonst zittern sie an Böschungen und Hauskanten
+            feats, terrain = contours_near(part, step, 2 * cfg.get("smooth_m", 4))
+            used |= {DGM1_CREDIT} | ({TERRAIN_CREDIT} if terrain else set())
+        else:
+            feats = contours_far(part, step)
+            used.add(TERRAIN_CREDIT)
+        style["sources"][f"contours-{name}"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": feats}}
+        for w in (0, 1):   # Stil-Zoom = Leaflet-Zoom - 1
+            layers.append({"id": f"contours-{name}-{w}", "type": "line", "source": f"contours-{name}", "filter": ["==", ["get", "w"], w],
+                           "minzoom": DGM1_MINZOOM - 1 if name == "near" else 12 - w,
+                           **({"maxzoom": DGM1_MINZOOM - 1} if name == "far" else {}),
+                           "layout": {"line-join": "round"},
+                           "paint": {"line-color": cfg["color"], "line-opacity": cfg.get("line_opacity", .5) * (1 if w else .7),
+                                     "line-width": ["interpolate", ["linear"], ["zoom"], 12, .9 if w else .5, 17, 1.8 if w else 1]}})
+    style["layers"][before:before] = layers
+    return used
+
+
+def shade_tiles(f, cfg, tiles, dgm):
+    """Schummerung aller Kartenkacheln als MBTiles-Datei f. Gibt die Quellenangaben zurück."""
+    f.unlink(missing_ok=True)
+    used, zs = set(), [t[0] for t in tiles]
+    with closing(sqlite3.connect(f)) as db, ThreadPoolExecutor(POST_WORKERS) as pool:
+        db.executescript("create table metadata (name text, value text);"
+                         "create table tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob);"
+                         "create unique index tile_index on tiles (zoom_level, tile_column, tile_row);")
+        db.executemany("insert into metadata values (?, ?)", {
+            "name": "relief", "format": "png", "type": "overlay", "version": "1", "bounds": "-180,-85,180,85",
+            "minzoom": str(min(zs)), "maxzoom": str(max(zs))}.items())
+        for (z, x, y), (data, far, near) in zip(
+                tiles, progress(pool.map(lambda t: shade_tile(*t, cfg, dgm), tiles), len(tiles), "Relief")):
+            db.execute("insert into tiles values (?, ?, ?, ?)", (z, x, 2 ** z - 1 - y, data))
+            used |= ({TERRAIN_CREDIT} if far else set()) | ({DGM1_CREDIT} if near else set())
+        db.commit()
+    return used
+
+
 def add_relief(style, cfg, tiles, name):
-    """[relief] im Stil (Nutzerwunsch 2027-01-01): Schummerung als Rasterebene unter Wasser, Häusern, Straßen und
-    Beschriftung, über den Flächen; die decken sie also von selbst ab. tiles: gebrauchte Kartenkacheln (z, x, y).
+    """[relief] im Stil (Nutzerwunsch 2027-01-01): Schummerung als Rasterebene und Höhenlinien unter Wasser, Häusern,
+    Straßen und Beschriftung, über den Flächen; die decken beides also von selbst ab. tiles: gebrauchte Kartenkacheln (z, x, y).
     Ab z15 in NRW aus dem DGM1, sonst Terrain Tiles. Gibt die Quellenangaben zurück."""
     dgm = False
     fine = [t for t in tiles if t[0] >= DGM1_MINZOOM]
@@ -2566,34 +2700,17 @@ def add_relief(style, cfg, tiles, name):
             dgm = dgm_load(keys)
         except (OSError, ValueError, http.client.HTTPException) as e:
             print(f"DGM1 nicht geladen ({e}), Relief nur aus Terrain Tiles; später mit --force neu rendern", flush=True)
-    f = DATA / f"relief-{name}.mbtiles"
-    f.unlink(missing_ok=True)
-    db = sqlite3.connect(f)
-    db.executescript("create table metadata (name text, value text);"
-                     "create table tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob);"
-                     "create unique index tile_index on tiles (zoom_level, tile_column, tile_row);")
-    zs, used = [t[0] for t in tiles], set()
-    db.executemany("insert into metadata values (?, ?)", {
-        "name": "relief", "format": "png", "type": "overlay", "version": "1", "bounds": "-180,-85,180,85",
-        "minzoom": str(min(zs)), "maxzoom": str(max(zs))}.items())
-    try:
-        with ThreadPoolExecutor(POST_WORKERS) as pool:
-            for (z, x, y), (data, far, near) in zip(
-                    tiles, progress(pool.map(lambda t: shade_tile(*t, cfg, dgm), tiles), len(tiles), "Relief")):
-                db.execute("insert into tiles values (?, ?, ?, ?)", (z, x, 2 ** z - 1 - y, data))
-                used |= {TERRAIN_CREDIT} if far else set()
-                used |= {DGM1_CREDIT} if near else set()
-    except (OSError, http.client.HTTPException) as e:
-        print(f"Terrain Tiles nicht geladen ({e}), Kacheln ohne Relief; später mit --force neu rendern", flush=True)
-        db.close()
-        f.unlink()
-        return []
-    db.commit()
-    db.close()
-    style.setdefault("metadata", {})["relief"] = f.name   # tileserver() bindet die Datei ein
-    style["sources"]["relief"] = {"type": "raster", "url": "mbtiles://{relief}", "tileSize": 256}
     i = next(i for i, l in enumerate(style["layers"]) if l["id"] == "waterway_tunnel")
-    style["layers"].insert(i, {"id": "relief", "type": "raster", "source": "relief", "paint": {"raster-fade-duration": 0}})
+    try:
+        used = add_contours(style, cfg, tiles, dgm, i)
+        if cfg.get("shade"):
+            used |= shade_tiles(DATA / f"relief-{name}.mbtiles", cfg, tiles, dgm)
+            style.setdefault("metadata", {})["relief"] = f"relief-{name}.mbtiles"   # tileserver() bindet die Datei ein
+            style["sources"]["relief"] = {"type": "raster", "url": "mbtiles://{relief}", "tileSize": 256}
+            style["layers"].insert(i, {"id": "relief", "type": "raster", "source": "relief", "paint": {"raster-fade-duration": 0}})
+    except (OSError, http.client.HTTPException) as e:
+        print(f"Terrain Tiles nicht geladen ({e}), Relief unvollständig; später mit --force neu rendern", flush=True)
+        used = {c for c in (DGM1_CREDIT, TERRAIN_CREDIT) if any(k.startswith("contours-") for k in style["sources"])}
     return sorted(used)
 
 

@@ -13,6 +13,15 @@ site_font = "Literata"   # öffentliche Vorschau (--site); ohne: Schrift der Gru
 text_scale = 1.15
 hide = ["poi_r20", "road_oneway*"]
 
+# Geländerelief wie in papier.toml, Linien helles Sepia
+[relief]
+shade = 0.15
+exaggerate = 2.0
+smooth_m = 6
+contours = 5
+contours_far = 20
+color = "#a88a5e"
+
 [paint."background"]
 background-color = "#231d16"
 [paint."landuse-*"]
