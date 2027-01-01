@@ -129,6 +129,7 @@ names = ["islandpferd", "schaf", "papageitaucher", "polarfuchs", "kolkrabe", "re
          "nykur", "marbendill", "seewurm", "wal", "eiderente"]
 density = 0.45
 density_rich = 0.85
+distinct = true   # dieselbe Figur nicht in Nachbarzellen (Nutzerwunsch 2027-01-01)
 size = 64        # px im Sprite: Ornamente brauchen Platz
 line = 1.2       # dünne Kontur wie im Bilderbuch
 rim = 5

@@ -39,6 +39,7 @@ Einige Stile zeigen kleine Figuren auf der Karte: Anime, Island und die historis
   | `ink`, `sticker` | Farben von Kontur und Rand, wenn die Markerfarben nicht passen (Nachtstile) |
   | `areas` | zusätzliche Flächen, auf denen Figuren stehen dürfen (z. B. `water`, `farmland`) |
   | `poses` | erlaubte Posen: Liste für alle Figuren oder Tabelle je Figur (`"*"` für die übrigen) |
+  | `distinct` | `true`: dieselbe Figur nicht in benachbarten Zellen (Anime, Island) |
   | `[figures.places]` | Figur → OSM-Klassen, neben denen sie bevorzugt steht |
 
 ### Wo die Figuren stehen
@@ -50,6 +51,7 @@ Einige Stile zeigen kleine Figuren auf der Karte: Anime, Island und die historis
   3. **Wahrzeichen:** sonst neben einem Museum, einer Kirche, einem Aussichtspunkt.
   4. **Irgendwo:** sonst eine freie Stelle, nie im Wasser.
 - **Wasserwesen** (Kappa, Koi, Nykur, Wal, Nixe …) stehen nur im Wasser, und im Wasser stehen nur Wasserwesen.
+- In Anime und Island steht dieselbe Figur nie zweimal in benachbarten Zellen (`distinct`); nur Wasserwesen dürfen sich wiederholen, davon gibt es zu wenige.
 - Figuren halten Abstand zu Straßen, je größer die Straße, desto mehr.
 - Häufige Orte wie Spielplätze, Gärten oder Geschäfte eignen sich nicht als `places`: Sonst steht überall dieselbe Figur. Lieber seltene Orte nehmen und die Verteilung prüfen.
 - Die Figuren liegen unter aller Beschriftung und kollidieren mit nichts. Sonst würde jede Kachel anders entscheiden, und Figuren würden an Kachelkanten zerschnitten.

@@ -138,6 +138,7 @@ names = ["kitsune", "neko", "tanuki", "onigiri", "geist", "kappa", "karakasa", "
 poses = ["schlaeft"]   # nachts schlafen alle, auch die Menschen (Futon, Nutzerwunsch 2026-11-26)
 density = 0.15
 density_rich = 0.35
+distinct = true   # dieselbe Figur nicht in Nachbarzellen (Nutzerwunsch 2027-01-01)
 areas = ["water"]   # Wasser zählt als Platz; dort stehen nur die Wasserfiguren (places mit "water")
 
 [figures.places]

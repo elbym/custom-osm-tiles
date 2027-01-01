@@ -295,7 +295,8 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
         candles(s, figs_at[1], figs_at[0], **t["candles"], symbol=pixel or not t.get("anim", {}).get("candles"))
     if fspec and figs_at:
         figures(s, figs_at[1], figs_at[0], fspec["names"], fspec.get("places"), fspec.get("density", 0.45),
-                fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"), fspec.get("feuer", ()))
+                fspec.get("density_rich", 0.85), fspec.get("areas", ()), fspec.get("poses"), fspec.get("feuer", ()),
+                fspec.get("distinct", False))
     if t.get("old_railways") and center:
         old_railways(s, center)
     if t.get("graticule") and center:
@@ -743,8 +744,9 @@ def fig_beside(mb, lon, lat, b, d=FIG_BESIDE):
 FIG_SPLIT = 6   # ab so vielen passenden POIs/Wahrzeichen wird die Zelle in 2×2 geteilt (Innenstadt)
 
 
-def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(), only=None, fire=()):
-    """Figur für eine Zelle oder None, siehe figures(). key: Hash-Schlüssel, box: (süd, west, nord, ost)."""
+def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(), only=None, fire=(), taken=frozenset()):
+    """(Name, Figur) für eine Zelle oder None, siehe figures(). key: Hash-Schlüssel, box: (süd, west, nord, ost), taken: in
+    der Nachbarschaft schon vergebene Namen (distinct)."""
     south, west, north, east = box
     h = hashlib.sha256(key.encode()).digest()
     pick = lambda xs, k: xs[h[k] % len(xs)]
@@ -769,7 +771,11 @@ def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(),
     else:
         dry = [x for x in info if "water" not in x[1]] or info
         spot = next((x for x in dry if x[2]), dry[0])[0]
-    n = pick(pool or land, 3)
+    pool = pool or land
+    free = [n for n in pool if n not in taken]
+    if not free and not set(pool) <= wet:   # passende Figuren alle vergeben: lieber eine andere als eine Wiederholung
+        free = [n for n in land if n not in taken]
+    n = pick(free or pool, 3)
     poses = fig_poses(n, only)
     fire = n in fire and (at or h[8] < 171)   # Drache an seinem Ort (Burg, Ruine) immer, sonst zwei von drei: speit im Browser Feuer
     mirror = h[5] & 1
@@ -777,8 +783,8 @@ def fig_cell(mb, key, box, names, fit, density, density_rich, areas=frozenset(),
         spot = fig_beside(mb, *poi, h[31], FIG_FIRE_BESIDE)
         mirror = spot[0] < poi[0]
     img = f"fig-{n}-{FIG_FIRE if fire else poses[h[4] % len(poses)].stem}{'-m' if mirror else ''}"
-    return {"type": "Feature", "properties": {"f": img, **({"feuer": 1} if fire else {})},
-            "geometry": {"type": "Point", "coordinates": [round(spot[0], 6), round(spot[1], 6)]}}
+    return n, {"type": "Feature", "properties": {"f": img, **({"feuer": 1} if fire else {})},
+               "geometry": {"type": "Point", "coordinates": [round(spot[0], 6), round(spot[1], 6)]}}
 
 
 def floodlights(s, bounds, mb, color="#eaffef", opacity=0.4, mast="#ffffff", classes=("pitch",), after="flutlicht", max_r=40, min_diag=25):
@@ -857,7 +863,7 @@ def candles(s, bounds, mb, image="kerzen", classes=("place_of_worship", "memoria
                     "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.3, 17, 1.7]}}] if symbol else [])
 
 
-def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None, fire=()):
+def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, areas=(), poses=None, fire=(), distinct=False):
     """Kleine Figuren an festen Orten (figures im Stil). Stabil: ein weltweit verankertes Raster aus FIG_CELL-Zellen
     (~450 m); alles hängt nur vom SHA-256 der Zellnummer und den mbtiles ab, nicht von Mittelpunkt, Radius oder Stil.
     Zellen mit mindestens FIG_SPLIT passenden POIs/Wahrzeichen (Innenstadt) werden in 2×2 Unterzellen geteilt.
@@ -871,6 +877,9 @@ def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, 
       4. sonst ein Kandidat nicht im Wasser
     Kandidaten mit FIG_ROAD-Abstand zur Straße werden vorgezogen. Zellen mit POI oder Grün bekommen mit density_rich
     eine Figur, die übrigen mit density.
+    distinct (Nutzerwunsch 2027-01-01, Anime und Island): dieselbe Figur nicht in der eigenen oder einer der acht
+    Nachbarzellen. Reihenfolge nach Parität (i mod 2, j mod 2): eine Zelle weicht nur Nachbarn mit kleinerer Parität aus,
+    Nachbarn haben nie dieselbe, also hängt das Ergebnis weiter nur an der Zellnummer und höchstens drei Zellen Umkreis.
     Unter allen Beschriftungen und ohne Kollision (allow-overlap), sonst würden Kacheln an ihren Rändern je nach
     eigener Beschriftung unterschiedlich entscheiden und Figuren halbieren."""
     by_ctx = {}
@@ -880,18 +889,28 @@ def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, 
     fit = lambda ctx: sorted({n for c in ctx for n in by_ctx.get(c, [])})
     dy, dx = FIG_CELL
     south, west, north, east = bounds
-    feats = []
-    for i in range(math.floor(south / dy), math.floor(north / dy) + 1):
-        for j in range(math.floor(west / dx), math.floor(east / dx) + 1):
-            box = (i * dy, j * dx, (i + 1) * dy, (j + 1) * dx)
-            busy = sum(1 for p in fig_pois(mb, box) if fit(p[0]) or FIG_LANDMARK & set(p[0])) >= FIG_SPLIT
-            subs = [(f"fig {i} {j} {k}", (box[0] + k // 2 * dy / 2, box[1] + k % 2 * dx / 2,
-                                           box[0] + (k // 2 + 1) * dy / 2, box[1] + (k % 2 + 1) * dx / 2))
-                    for k in range(4)] if busy else [(f"fig {i} {j}", box)]
-            for key, b in subs:
-                f = fig_cell(mb, key, b, names, fit, density, density_rich, frozenset(areas), poses, fire)
-                if f:
-                    feats.append(f)
+
+    @functools.cache
+    def cell(i, j):   # [(Name, Figur)] einer Rasterzelle
+        box = (i * dy, j * dx, (i + 1) * dy, (j + 1) * dx)
+        busy = sum(1 for p in fig_pois(mb, box) if fit(p[0]) or FIG_LANDMARK & set(p[0])) >= FIG_SPLIT
+        subs = [(f"fig {i} {j} {k}", (box[0] + k // 2 * dy / 2, box[1] + k % 2 * dx / 2,
+                                       box[0] + (k // 2 + 1) * dy / 2, box[1] + (k % 2 + 1) * dx / 2))
+                for k in range(4)] if busy else [(f"fig {i} {j}", box)]
+        rank = lambda i, j: i % 2 * 2 + j % 2
+        taken = {n for a in (-1, 0, 1) for b in (-1, 0, 1) if rank(i + a, j + b) < rank(i, j)
+                 for n, _ in cell(i + a, j + b)} if distinct else set()
+        out = []
+        for key, b in subs:
+            f = fig_cell(mb, key, b, names, fit, density, density_rich, frozenset(areas), poses, fire, taken)
+            if f:
+                out.append(f)
+                if distinct:
+                    taken.add(f[0])
+        return out
+
+    feats = [f for i in range(math.floor(south / dy), math.floor(north / dy) + 1)
+             for j in range(math.floor(west / dx), math.floor(east / dx) + 1) for _, f in cell(i, j)]
     s["sources"]["figures"] = {"type": "geojson", "data": {"type": "FeatureCollection", "features": feats}}
     first_symbol = next(k for k, l in enumerate(s["layers"]) if l["type"] == "symbol")
     s["layers"].insert(first_symbol, {   # Stilzoom = Leaflet-Zoom - 1 (512er-Kacheln): ab Leaflet z15

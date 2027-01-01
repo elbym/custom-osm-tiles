@@ -143,6 +143,7 @@ names = ["schulmaedchen", "ninja", "samurai", "miko", "zauberin", "held", "idol"
          "umibozu", "amabie", "kawauso", "ruderboot"]
 density = 0.45
 density_rich = 0.85
+distinct = true   # dieselbe Figur nicht in Nachbarzellen (Nutzerwunsch 2027-01-01)
 areas = ["water"]   # Wasser zählt als Platz; dort stehen nur die Wasserfiguren (places mit "water")
 
 # Figuren passend zum Ort: OpenMapTiles-Klassen/Unterklassen aus poi, landuse und landcover (z14). Steht so ein POI in

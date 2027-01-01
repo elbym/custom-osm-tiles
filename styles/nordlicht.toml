@@ -133,6 +133,7 @@ names = ["islandpferd", "schaf", "papageitaucher", "polarfuchs", "kolkrabe", "re
 poses = ["schlaeft"]
 density = 0.45
 density_rich = 0.85
+distinct = true   # dieselbe Figur nicht in Nachbarzellen (Nutzerwunsch 2027-01-01)
 size = 64
 line = 1.2
 rim = 5
