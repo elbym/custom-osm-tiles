@@ -681,13 +681,15 @@ Ab z14 enthalten alle drei praktisch das volle OSM-Detail; Unterschiede gibt es 
 
 ## Gebäudehöhen
 
-Einige Stile leben von Gebäudehöhen: Hologramm, Holotisch und Cyberspace färben und stapeln Gebäude nach ihrer Höhe, Stadtlichter und Sonnenaufgang zeigen Hochhäuser anders und werfen Schatten nach Höhenklassen. Die Kacheln nehmen die Höhe aus OSM (`render_height` im OpenMapTiles-Schema). Dort fehlt sie aber bei den meisten Gebäuden, und die Kacheln rechnen mit einer Ersatzhöhe. Dann sehen diese Stile nicht aus wie gewünscht.
+Einige Stile leben von Gebäudehöhen: Hologramm, Holotisch und Cyberspace färben und stapeln Gebäude nach ihrer Höhe, Stadtlichter und Sonnenaufgang zeigen Hochhäuser anders und werfen Schatten nach Höhenklassen, Klötzchen 3D stapelt Klötze. Die Kacheln nehmen die Höhe aus OSM (`render_height` im OpenMapTiles-Schema). Dort fehlt sie aber bei den meisten Gebäuden, und die Kacheln rechnen mit einer Ersatzhöhe: Zahl der Stockwerke (`building:levels`) × 3,66 m, aufgerundet; fehlt auch die, pauschal 5 m. Dann sehen diese Stile nicht aus wie gewünscht.
 
 Deshalb gibt es das Repository [osm-gebaeudehoehen-nrw](https://github.com/elbym/osm-gebaeudehoehen-nrw). Es bereitet einen Import vor, der OSM-Gebäuden die gemessene Höhe aus dem amtlichen 3D-Gebäudemodell LoD2 von Geobasis NRW (Datenlizenz Deutschland – Zero) ergänzt, zuerst für Bielefeld. Die Höhen landen in OSM statt nur in diesen Kacheln, damit alle etwas davon haben. Hochgeladen wird erst nach Abstimmung mit der OSM-Community.
 
 Bis dahin kann `make-tiles.py` die vorbereiteten Höhen schon verwenden: die von `lod2_heights.py` erzeugten `.osm`-Dateien nach `data/heights/` legen. Beim nächsten Lauf trägt das Skript ihre `height`-Werte in eine Kopie des Geofabrik-Auszugs ein, nur bei Gebäuden ohne `height` in OSM, und baut `data/<gebiet>.mbtiles` neu (Planetiler, einige Minuten; danach rendern alle Stile neu). Die Höhen stecken dann in `render_height` und stehen allen Stilen zur Verfügung. Benötigt pyosmium (`sudo apt install python3-pyosmium`).
 
 Sind die Höhen in OSM, kommen sie hier mit dem nächsten Geofabrik-Extrakt an: `data/detmold-regbez.mbtiles` löschen und neu rendern. `data/heights/` kann dann weg.
+
+Grimdark braucht diese Höhen nicht: Der Stil lädt die LoD2-Dächer selbst (ab Zoom 15, nur NRW). Außerhalb von NRW und bei Ladefehlern erfindet er die Dächer; nach einem Ladefehler mit `--force` neu rendern.
 
 ## Lizenz
 
