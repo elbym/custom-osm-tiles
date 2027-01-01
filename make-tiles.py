@@ -228,8 +228,8 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
             l.setdefault("paint", {})["text-halo-blur"] = 0
             if lay.get("symbol-placement", "point") != "point":  # Straßennamen waagerecht: schräg passt nie ins Raster
                 lay["text-rotation-alignment"] = lay["text-pitch-alignment"] = "viewport"
-        if any(fnmatch.fnmatch(l["id"], g) for g in t.get("hide", [])):
-            lay["visibility"] = "none"
+        if any(fnmatch.fnmatch(l["id"], g) for g in t.get("hide", [])) or pixel and "shield" in l["id"]:
+            lay["visibility"] = "none"   # 8 Bit: Straßennummern zerfielen im Raster ("L 785")
         for glob, classes in t.get("hide_class", {}).items():  # einzelne Klassen (z. B. POIs) statt ganzer Ebenen
             if fnmatch.fnmatch(l["id"], glob) and "filter" in l:
                 l["filter"] = ["all", l["filter"], ["!", ["in", ["get", "class"], ["literal", classes]]]]
@@ -257,6 +257,9 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
             # der Umriss in dither_tiles(). Leuchtränder (line-blur) bleiben.
             if l["id"].endswith("-casing") and l["type"] == "line" and not l.get("paint", {}).get("line-blur"):
                 lay["visibility"] = "none"
+            if l["id"] == "highway-name-major":   # z14: Straßen sind kürzer als ihr Name, entlang der Linie fiele jeder weg
+                lay["symbol-placement"] = ["step", ["zoom"], "point", 11.5, "line"]   # split_labels() schiebt um +1
+                lay["text-padding"] = ["step", ["zoom"], 24, 11.5, 2]   # sonst je Straßenstück ein Name
         if pixel and "grid" in fcfg and "text-halo-color" in l.get("paint", {}):  # 8 Bit: Rand hält Raster von Schrift fern
             l["paint"]["text-halo-width"] = PIXEL_HALO * 2 // pixel
     # POI-Symbole: Phosphor im Kreis, Stärke nach Schriftgruppe, Farben aus dem Stil
