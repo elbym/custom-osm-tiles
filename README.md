@@ -193,6 +193,7 @@ Das Ergebnis in `out/kunde-xy/` (`tiles/`, `leaflet/`, `index.html`) einfach neb
 | Alle Stile vergleichen | `./make-tiles.py --all --zoom 16-16 --radius 1.5 --retina`, dann `out/index.html` öffnen |
 | Nach Änderung an `template.html`, Marker oder Label | `./make-tiles.py --reindex [--label …]` (schreibt die `index.html` aller Varianten neu, ohne Kacheln zu rendern) |
 | Nach Änderungen an Stilen: README-Bilder | `./make-tiles.py --readme-previews` (gut 30 Sekunden) |
+| Zwei Läufe gleichzeitig | geht nicht: Der zweite Start bricht mit einem Hinweis ab, weil sich beide den Kartenserver wegnähmen |
 | Nach Änderungen am Python-Code | `--force` anhängen, sonst werden unveränderte Varianten übersprungen |
 | Einzelne Stile neu bauen | `./make-tiles.py --site --regenerate --missing` (auch mit `--all`) |
 | Öffentliche Vorschau bauen und veröffentlichen | `tools/deploy-site.sh [--no-build]` |

@@ -6,7 +6,7 @@ Beispiel:
   ./make-tiles.py --lat 52.115 --lon 8.67 --style styles/north.toml --out out/kunde-xy
   ./make-tiles.py --all --zoom 16-16 --radius 1.5 --retina   # jeder Stil × jede Schrift zum Vergleichen
 """
-import argparse, fnmatch, inspect, functools, gzip, hashlib, http.client, os, re, io, random, sqlite3, struct, tempfile, threading, json, math, shutil, subprocess, sys, time, tomllib, urllib.parse, urllib.error, urllib.request, zipfile
+import argparse, fcntl, fnmatch, inspect, functools, gzip, hashlib, http.client, os, re, io, random, sqlite3, struct, tempfile, threading, json, math, shutil, subprocess, sys, time, tomllib, urllib.parse, urllib.error, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -3149,6 +3149,23 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     print(f"{count} Kacheln, {size / 1e6:.1f} MB -> {out}")
 
 
+def single_run():
+    """Nur ein Lauf gleichzeitig (Nutzerwunsch 2027-01-01): Container und Port sind für alle Läufe dieselben, ein zweiter
+    ersetzte den Container des ersten, und dessen restliche Kacheln kamen dann im falschen Stil. Die Sperre hängt am
+    offenen Dateideskriptor: nach Absturz oder Strg+C gibt der Kernel sie frei. Ort je Port, nicht je Arbeitskopie."""
+    f = open(Path(tempfile.gettempdir()) / f"make-tiles-{os.getuid()}-{PORT}.lock", "a+")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.seek(0)
+        sys.exit(f"make-tiles.py läuft schon ({f.read().strip() or 'unbekannter Prozess'}). Bitte warten, bis der Lauf "
+                 "fertig ist, oder ihn mit Strg+C abbrechen.")
+    f.truncate(0)
+    f.write(f"PID {os.getpid()}: {' '.join(sys.argv[1:]) or 'ohne Optionen'}")
+    f.flush()
+    return f   # offen halten, sonst fällt die Sperre
+
+
 def main():
     p = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -3211,6 +3228,7 @@ def main():
     g.add_argument("--site", action="store_true", help="öffentliche Vorschau-Website nach site/ bauen (Einstellungen: site.toml)")
     g.add_argument("--readme-previews", action="store_true", help="Vorschaubilder der Stile für die README erzeugen")
     a = p.parse_args()
+    lock = single_run()  # noqa: F841  bis zum Programmende halten
     if a.place:
         a.lat, a.lon = geocode(a.place)
     if a.pixel and not a.font:
