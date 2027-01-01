@@ -239,8 +239,8 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
             for glob, props in t.get(kind, {}).items():
                 if fnmatch.fnmatch(l["id"], glob):
                     l.setdefault(kind, {}).update(   # 8 Bit mit Pixelschrift: eigene text-font (Orbitron …) nicht, sonst
-                        {k: v for k, v in props.items()   # stünden Ortsnamen in einer glatten Schrift im Pixelraster
-                         if (k.startswith(prefixes) or k == "visibility") and not (k == "text-font" and pixel and "grid" in fcfg)})
+                        {k: v for k, v in props.items()   # stünden Ortsnamen in einer glatten Schrift im Pixelraster; eigene text-size wäre um pixel zu groß
+                         if (k.startswith(prefixes) or k == "visibility") and not (k in ("text-font", "text-size") and pixel and "grid" in fcfg)})
         if pixel:  # Stil wie auf der Zielzoomstufe auswerten, nur 1/pixel so groß gezeichnet (siehe zoom_shift)
             dz = pixel.bit_length() - 1
             for kind in ("paint", "layout"):
@@ -3224,7 +3224,8 @@ def dither_tiles(files, toml_path, retina):
                             <= TEXT_MERGE ** 2 for h in texts) for i in range(len(lpal))])
     hexrgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
     nearest = lambda c, skip=-1: int(np.where(np.arange(len(pal)) == skip, np.inf, ((pal - c) ** 2).sum(1)).argmin())
-    ink = hexrgb(t["paint"]["label_*"]["text-color"])
+    paint = t["paint"]  # Ortsnamen: je nach Stil label_* oder *label*
+    ink = hexrgb((paint.get("label_*") or paint["*label*"])["text-color"])
     n = next(iter(maps.values())).shape[0] // PIXEL_SS  # 128 oder 64 echte Pixel je Kachel
     y, x = np.mgrid[:n, :n]
     textures = []  # (Palettenindex der Fläche, Musterfarbe, Maske)
