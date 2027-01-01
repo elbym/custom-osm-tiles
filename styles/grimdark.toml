@@ -185,28 +185,12 @@ paint = { line-color = "#ff7a2a", line-blur = 0.8, line-width = 1.8, line-offset
 # Bemalung wie bei einer Miniatur (mini_paint(), Nutzerwunsch 2026-11-28): Slapchop/Zenitlicht, Wash, Drybrush,
 # Kantenlicht, Chipping, Kratzer, Rost und Rostlaufspuren; Licht von oben links
 [mini]
-light = "#6f8494"       # Zenitlicht auf den Dachkanten zum Licht
-zenith = 0.6
-bevel = 1.2           # Breite der Slapchop-Kante in Weltpixeln (Standard 2.5, kleiner = härter)
-shadow = 0.5
-glaze = 0.3
-wash = 0.55
-wash_seam = 0.6
-metal = "#9aa8b2"       # Drybrush
-drybrush = 0.5
-edge = "#d5dee4"        # Kantenlicht
-edge_amt = 0.7
-chip = "#c3ccd2"
-chips = 0.2
-scratch = "#b9c4cb"
-scratch_amt = 0.3
-scratches = 0.5
-brush = 0.55          # gebürstetes Metall: Stärke der Schliffriefen
-brush_angle = 0       # Schliffrichtung in Grad
+metal = "#6d7e8a"       # Drybrush auf Firsten und Aufbauten
+edge = "#b9c6ce"        # Lichtspitzen darauf
+wash = 0.55           # Saum um die Häuser
+wash_seam = 0.6      # rund um Aufbauten und in den Fugen
 rust = "#7a3b1c"
-rust_amt = 0.4
-drips = 8
-drip_amt = 0.65
+rust_amt = 0.45
 
 [patterns]
 plakette = { symbol = "plakette", color = "#c8641e", bg = "none", fill = "#0b0f12", stretch = 8 }

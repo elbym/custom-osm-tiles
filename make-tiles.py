@@ -1674,17 +1674,16 @@ def mini_split(style):
 
 
 def mini_paint(img, mask, ox, oy, k, cfg):
-    """Bemalung wie bei einer Miniatur (mini im Stil, Grimdark; Nutzerwunsch 2026-11-28 nach Standbildern aus Kurzfilmen):
-    img = Karte RGB 0..1, mask = mini_split()-Durchgang, ox/oy Weltkoordinate der linken oberen Ecke, k Bildpixel je
-    Weltpixel. Licht kommt von oben links. Alles Rauschen hängt an Weltkoordinaten, daher nahtlos (Rand aus Nachbarn).
-    1. Slapchop/Zenitlicht: Dachkanten zum Licht aufgehellt (light), abgewandte abgedunkelt, die Farbe ungleich lasiert
-    2. Wash: dunkle Säume am Boden um die Häuser (Umgebungsverdeckung) und in den Fugen der Dächer
-    3. Drybrush: körniges Metall auf den Kanten zur Lichtseite, Kantenlicht als feine Linie, Chipping: helle Splitter
-       mit dunklem Schatten an allen Dachkanten
-    4. gebürstetes Metall (Schliffriefen) und Kratzer längs zum Schliff auf den Dächern, Rost in Fugen und Flecken, Rostlaufspuren nach unten unter den Dachkanten"""
+    """Bemalung wie bei einer Miniatur (mini im Stil, Grimdark): img = Karte RGB 0..1, mask = mini_split()-Durchgang,
+    ox/oy Weltkoordinate der linken oberen Ecke, k Bildpixel je Weltpixel. Licht kommt von oben links. Alles hängt an
+    Weltkoordinaten oder an der nahen Umgebung, daher nahtlos (Rand aus Nachbarn). Trockenbürsten braucht etwas
+    Erhabenes (Nutzerwunsch 2027-01-01: eine gleichmäßige Kantenlinie sah wie ein Photoshop-Ebeneneffekt aus):
+    1. Dachrelief: Walmdach aus dem Abstand zur Kante (Firste folgen dem Grundriss), darauf Luken, Lüfter, Rippenfelder
+       und Ziegelreihen; Dachflächen je nach Neigung heller oder dunkler
+    2. Wash: dunkle Säume um die Häuser, rund um die Aufbauten und in den Fugen
+    3. Drybrush: kurze Striche, nur wo es erhaben ist, körnig abreißend und mit wechselnder Pinselladung; Rostflecken"""
     import numpy as np
     from scipy import ndimage
-    from PIL import Image, ImageDraw
     hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
     mix = lambda a, c, t: a * (1 - t[..., None]) + hexc(c) * t[..., None]
     h, w, _ = img.shape
@@ -1692,71 +1691,53 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     gx, gy = ox + xx / k, oy + yy / k
     house, roof, seam = mask[..., 0], mask[..., 1], mask[..., 2] * mask[..., 1]
     blur = lambda a, s: ndimage.gaussian_filter(a, s * k)
-    out = img.copy()
+    solid = (roof > .5) & (seam < .4)
 
-    # 1. Slapchop: Neigung der weichgezeichneten Dachmaske; Kante oben links zeigt zum Licht
-    hb = blur(roof, cfg.get("bevel", 2.5))
-    dy, dx = np.gradient(hb)
-    lit = (dx + dy) / np.sqrt(2) * cfg.get("bevel", 2.5) * k * 2.5      # ~ -1 … 1 an den Kanten
-    glaze = 1 + (vnoise(gx / 14, gy / 14, 301) - .5) * cfg.get("glaze", .3)   # ungleich lasiert
-    out = out * np.where(roof > .5, glaze, 1)[..., None]
-    out = mix(out, cfg.get("light", "#7f93a3"), np.clip(lit, 0, 1) * roof * cfg.get("zenith", .6))
-    out = out * (1 - np.clip(-lit, 0, 1) * roof * cfg.get("shadow", .5))[..., None]
+    # 1. Relief
+    dist = ndimage.distance_transform_edt(solid) / k
+    cell = lambda size: (np.floor(gx / size).astype(np.int64), np.floor(gy / size).astype(np.int64))
+    size = 6.5
+    cx, cy = cell(size)
+    r, fx, fy = ihash(cx, cy, 401), gx - cx * size - size / 2, gy - cy * size - size / 2
+    box = (np.abs(fx) < .8 + 1.4 * ihash(cx, cy, 402)) & (np.abs(fy) < .8 + 1.1 * ihash(cx, cy, 403)) & (r < .22)
+    vent = (np.hypot(fx, fy) < 1.1) & (r > .88)
+    px, py = cell(18)
+    o = ihash(px, py, 404)
+    rib = np.where(o < .5, np.mod(gx, 2.2) < .8, np.mod(gy, 2.2) < .8) & (ihash(px, py, 405) < .35)
+    rows = np.where(o < .5, np.mod(gy, 2) < .8, np.mod(gx, 2) < .8)
+    H = np.minimum(dist, 6) * .55 + np.where(dist > 1.2, box * 1.8 + vent * 2.2 + rib * .6 + rows * .35, 0)
+    H = blur(H * solid, .25)
+    dy, dx = np.gradient(H)
+    sun = (dx + dy) * k / np.sqrt(2)
+    out = img * np.where(solid, .82 * (1 + np.clip(sun, -1, 1) * .28), 1)[..., None]
 
-    # 2. Wash: Boden um die Häuser und Fugen auf den Dächern
-    ao = blur(house, cfg.get("ao_r", 4)) * (1 - house)
+    # 2. Wash
+    ao = blur(house, 4) * (1 - house)
     out = out * (1 - np.clip(ao * 1.6, 0, 1) * cfg.get("wash", .55))[..., None]
-    out = out * (1 - np.clip(blur(seam, .7) * 2, 0, 1) * cfg.get("wash_seam", .6))[..., None]
+    drop = np.clip(blur(H, .8) - H, 0, 1)
+    out = out * (1 - np.clip(drop * 1.4 + blur(seam, .7) * 2, 0, 1) * cfg.get("wash_seam", .6))[..., None]
 
-    # 3. Kanten: Band innen an der Dachkante (breit für Drybrush/Chipping, schmal für Kantenlicht)
-    band = lambda s: roof * np.clip((roof - blur(roof, s)) * 4, 0, 1)
-    side = np.clip(lit * 3, 0, 1)                                         # nur Lichtseite
-    grain = vnoise(gx / 1.3, gy / 1.3, 311) * .6 + vnoise(gx / .6, gy / .6, 313) * .4
-    dry = band(3) * side * np.clip((grain - (1 - cfg.get("drybrush", .5))) * 4, 0, 1)
-    out = mix(out, cfg.get("metal", "#9aa8b2"), dry * .8)
-    out = mix(out, cfg.get("edge", "#d5dee4"), band(.8) * side * cfg.get("edge_amt", .7))
-    sponge = vnoise(gx / 2.2, gy / 2.2, 321) * .7 + vnoise(gx / .8, gy / .8, 323) * .3
-    chip = band(2.5) * (sponge > 1 - cfg.get("chips", .12))
-    shadow = np.roll(np.roll(chip, int(k), 0), int(k), 1) * (1 - chip)
-    out = out * (1 - shadow * .55)[..., None]
-    out = mix(out, cfg.get("chip", "#c3ccd2"), chip.astype(float) * .9)
+    # 3. Was der Pinsel trifft: Firste, Grate, Oberkanten der Aufbauten, Traufe
+    peak = np.clip((H - blur(H, .8)) * 3.2, 0, 1) * solid
+    eave = solid * np.clip((roof - blur(roof, 1.2)) * 3, 0, 1)
+    catch = np.clip(peak * .8 + eave * .45 + np.clip(sun, 0, 1) * .25, 0, 1) * solid
 
-    # 4. Gebürstetes Metall (Nutzerwunsch 2026-11-29): feine parallele Schliffriefen in Richtung brush_angle
-    #    (gestrecktes Wertrauschen, quer etwa 1 Bildpixel bei @2x), dazu Kratzer fast parallel zum Schliff
-    a = np.radians(cfg.get("brush_angle", 0))
-    u, v = gx * np.cos(a) + gy * np.sin(a), -gx * np.sin(a) + gy * np.cos(a)
-    # Riefen quer mindestens 1 Weltpixel (2 Bildpixel @2x) und lang, sonst kippen sie in Treppen (Nutzer 2026-11-30:
-    # "zu pixelig"); danach quer leicht weichgezeichnet
-    br = vnoise(u / 90, v / 1.0, 361) * .6 + vnoise(u / 30, v / 2.2, 363) * .4
-    if a == 0:  # ponytail: Weichzeichnen nur für waagerechten Schliff, beide Grimdark-Stile nutzen 0
-        br = ndimage.gaussian_filter(br, (.35 * k, 1.5 * k))
-    out = out * np.where(roof > .5, 1 + (br - .5) * cfg.get("brush", .35), 1)[..., None]
-    cell, spread = 14, cfg.get("scratch_spread", .12)
-    sc = Image.new("L", (w, h))
-    d = ImageDraw.Draw(sc)
-    for cx in range(int(ox // cell) - 3, int((ox + w / k) // cell) + 3):
-        for cy in range(int(oy // cell) - 3, int((oy + h / k) // cell) + 3):
-            if ihash(cx, cy, 331) > cfg.get("scratches", .35):
-                continue
-            px0, py0 = (cx + ihash(cx, cy, 332)) * cell, (cy + ihash(cx, cy, 333)) * cell
-            ang, ln = a + (ihash(cx, cy, 334) - .5) * 2 * spread, 8 + ihash(cx, cy, 335) * 24
-            p0 = ((px0 - ox) * k, (py0 - oy) * k)
-            p1 = (p0[0] + np.cos(ang) * ln * k, p0[1] + np.sin(ang) * ln * k)
-            d.line([p0, p1], fill=int(140 + ihash(cx, cy, 336) * 115), width=max(1, round(.35 * k)))
-    scr = np.asarray(sc, float) / 255 * roof
-    out = out * (1 - np.roll(scr, max(1, int(k / 2)), 0) * .25)[..., None]
-    out = mix(out, cfg.get("scratch", "#b9c4cb"), scr * cfg.get("scratch_amt", .45))
+    def strokes(ang, seed):  # schmale, kurze Striche
+        u, v = gx * np.cos(ang) + gy * np.sin(ang), -gx * np.sin(ang) + gy * np.cos(ang)
+        return vnoise(u / 5, v / .6, seed) * .65 + vnoise(u / 1.8, v / .5, seed + 1) * .35
+    t = np.clip((vnoise(gx / 60, gy / 60, 411) - .35) * 3, 0, 1)          # Richtung wechselt weich über die Karte
+    st = strokes(-.9, 412) * (1 - t) + strokes(-.35, 414) * t
+    load = .25 + 1.5 * np.clip((vnoise(gx / 26, gy / 26, 416) - .25) * 1.6, 0, 1)   # Pinsel mal satt, mal fast leer
+    mid = np.clip((catch * load * 1.5 + st - 1.05) * 3.5, 0, 1) * solid
+    hi = np.clip((catch * load + st - 1.22) * 5, 0, 1) * solid
+    grain = vnoise(gx / .5, gy / .5, 431) * .7 + vnoise(gx / 1.0, gy / 1.0, 432) * .3   # Farbe sitzt nur auf den Körnern (@2x 1 px)
+    skip = np.clip((grain - .40) * 4, 0, 1)
+    out = mix(out, cfg.get("metal", "#6d7e8a"), mid * (.25 + .75 * skip) * .6)
+    out = mix(out, cfg.get("edge", "#b9c6ce"), hi * skip * .75)
 
-    # Rost: Flecken und Fugen auf den Dächern, Laufspuren nach unten (Süden) unter der Dachunterkante
-    rust = cfg.get("rust", "#7a3b1c")
-    spots = np.clip((vnoise(gx / 5, gy / 5, 341) * .7 + vnoise(gx / 1.5, gy / 1.5, 343) * .3 - .68) * 5, 0, 1) * roof
-    out = mix(out, rust, np.clip(spots + blur(seam, 1) * .8, 0, 1) * cfg.get("rust_amt", .35))
-    lower = np.clip(roof - np.roll(roof, int(k), 0), 0, 1)               # Dachunterkante
-    cols = vnoise(gx / 1.5, np.full_like(gx, 7.5), 351)
-    run, L = np.zeros_like(roof), int(cfg.get("drips", 8) * k)
-    for i in range(1, L + 1):
-        run = np.maximum(run, np.roll(lower, i, 0) * (cols > .45 + .45 * i / L) * (1 - i / (L + 1)))
-    out = mix(out, rust, run * (1 - roof) * cfg.get("drip_amt", .5))
+    rust = np.clip((vnoise(gx / 5, gy / 5, 341) * .7 + vnoise(gx / 1.5, gy / 1.5, 343) * .3 - .68) * 5, 0, 1) * roof
+    streak = drop * .3 * (vnoise(gx / 11, gy / 11, 420) > .6)
+    out = mix(out, cfg.get("rust", "#7a3b1c"), np.clip(rust * cfg.get("rust_amt", .45) + streak, 0, 1))
     return np.clip(out, 0, 1)
 
 

@@ -166,28 +166,12 @@ paint = { line-color = "#b4401a", line-blur = 0.8, line-width = 1.8, line-offset
 
 # Bemalung wie bei einer Miniatur (mini_paint(), Nutzerwunsch 2026-11-28), auf hellem Grund etwas zurückhaltender
 [mini]
-light = "#8a9aa6"
-zenith = 0.55
-bevel = 1.2           # Breite der Slapchop-Kante in Weltpixeln (Standard 2.5, kleiner = härter)
-shadow = 0.45
-glaze = 0.25
-wash = 0.4
-wash_seam = 0.5
-metal = "#b3bfc7"
-drybrush = 0.45
-edge = "#e3e9ed"
-edge_amt = 0.6
-chip = "#d3dbe0"
-chips = 0.18
-scratch = "#c6cfd5"
-scratch_amt = 0.3
-scratches = 0.45
-brush = 0.55          # gebürstetes Metall: Stärke der Schliffriefen
-brush_angle = 0       # Schliffrichtung in Grad
+metal = "#86959f"       # Drybrush auf Firsten und Aufbauten
+edge = "#ccd6dc"        # Lichtspitzen darauf
+wash = 0.4           # Saum um die Häuser
+wash_seam = 0.5      # rund um Aufbauten und in den Fugen
 rust = "#8a4a22"
-rust_amt = 0.35
-drips = 8
-drip_amt = 0.6
+rust_amt = 0.4
 
 [patterns]
 plakette = { symbol = "plakette", color = "#8a3a14", bg = "none", fill = "#dfe4e6", stretch = 8 }
