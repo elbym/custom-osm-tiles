@@ -166,8 +166,8 @@ paint = { line-color = "#b4401a", line-blur = 0.8, line-width = 1.8, line-offset
 
 # Bemalung wie bei einer Miniatur (mini_paint(), Nutzerwunsch 2026-11-28), auf hellem Grund etwas zurückhaltender
 [mini]
-# Dachrelief aus den echten LoD2-Dächern (basemap.de 3D, nur Deutschland, ab z15); false = erfundenes Relief.
-# Lizenz des Dienstes: nur zu Testzwecken, nichts speichern. --site lässt LoD2 deshalb weg.
+# Dachrelief aus den echten LoD2-Dächern (offene Daten von Geobasis NRW, ab z15; außerhalb von NRW wird es
+# erfunden); false = immer erfunden.
 lod2 = true
 metal = "#86959f"       # Drybrush auf Firsten und Aufbauten
 edge = "#ccd6dc"        # Lichtspitzen darauf

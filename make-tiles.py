@@ -10,6 +10,7 @@ import argparse, fnmatch, inspect, functools, gzip, hashlib, http.client, os, re
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -1286,7 +1287,6 @@ def build_site(a):
     s.lat, s.lon, s.label, s.zoom = cfg["lat"], cfg["lon"], cfg["label"], cfg["zoom"]
     s.radius, s.viewport, s.retina = cfg["radius"], cfg["viewport"], cfg["retina"]
     s.detail_from, s.detail_radius = 99, cfg["radius"]  # kein Detailbereich
-    s.lod2 = False   # Lizenz des basemap.de-3D-Dienstes: nur Testzwecke, daher nicht auf die öffentliche Seite
     site = ROOT / "site"
     site.mkdir(exist_ok=True)
     wanted, jobs = set(), []
@@ -1675,81 +1675,129 @@ def mini_split(style):
     return b
 
 
-LOD2 = "https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_4326_null.json"   # basemap.de 3D, Höhe Null
+LOD2 = "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/LoD2_32_{}_{}_1_NW.gml"   # 1-km-Kacheln
+LOD2_CREDIT = "3D-Gebäude: GeoBasis NRW LoD2 (dl-de/zero-2-0)"
 LOD2_MINZOOM = 15   # darunter sind Dächer zu klein für das Relief
 
 
-def lod2_load(b):
-    """LoD2-Dachflächen im Ausschnitt b (S, W, N, O) aus dem 3D-Dienst von basemap.de (deutschlandweit, 3D Tiles):
-    (Dreiecke n×3×2 in Web-Mercator 0..1, Höhen n×3 in m, Normalen n×2 nach Ost und Süd). Nur im Arbeitsspeicher: die
-    Lizenz des Dienstes erlaubt kein Speichern über die Laufzeit hinaus."""
+def utm32(lat, lon):
+    """WGS84 -> UTM Zone 32 (E, N) in m (Krüger-Reihe)."""
+    f = 1 / 298.257222101
+    n = f / (2 - f)
+    A = 0.9996 * 6378137.0 / (1 + n) * (1 + n * n / 4 + n ** 4 / 64)
+    al = (n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240)
+    phi, lam = math.radians(lat), math.radians(lon - 9)
+    c = 2 * math.sqrt(n) / (1 + n)
+    t = math.sinh(math.atanh(math.sin(phi)) - c * math.atanh(c * math.sin(phi)))
+    xi, eta = math.atan2(t, math.cos(lam)), math.atanh(math.sin(lam) / math.sqrt(1 + t * t))
+    E = eta + sum(a * math.cos(2 * j * xi) * math.sinh(2 * j * eta) for j, a in enumerate(al, 1))
+    N = xi + sum(a * math.sin(2 * j * xi) * math.cosh(2 * j * eta) for j, a in enumerate(al, 1))
+    return 500000 + A * E, A * N
+
+
+def utm32_inv(E, N):
+    """UTM Zone 32 -> (lat, lon) in Bogenmaß; E, N als numpy-Felder."""
     import numpy as np
-    mat = lambda m: np.array(m, float).reshape(4, 4).T
-    leaves = []
+    f = 1 / 298.257222101
+    n = f / (2 - f)
+    A = 0.9996 * 6378137.0 / (1 + n) * (1 + n * n / 4 + n ** 4 / 64)
+    beta = (n / 2 - 2 * n * n / 3 + 37 * n ** 3 / 96, n * n / 48 + n ** 3 / 15, 17 * n ** 3 / 480)
+    delta = (2 * n - 2 * n * n / 3 - 2 * n ** 3, 7 * n * n / 3 - 8 * n ** 3 / 5, 56 * n ** 3 / 15)
+    xi, eta = N / A, (E - 500000) / A
+    x = xi - sum(b * np.sin(2 * j * xi) * np.cosh(2 * j * eta) for j, b in enumerate(beta, 1))
+    y = eta - sum(b * np.cos(2 * j * xi) * np.sinh(2 * j * eta) for j, b in enumerate(beta, 1))
+    chi = np.arcsin(np.sin(x) / np.cosh(y))
+    return (chi + sum(d * np.sin(2 * j * chi) for j, d in enumerate(delta, 1)),
+            math.radians(9) + np.arctan2(np.sinh(y), np.cos(x)))
 
-    def walk(node, base, T):
-        bv = node["boundingVolume"]
-        if "region" in bv:
-            w, s, e, n = [math.degrees(v) for v in bv["region"][:4]]
-            if not (w < b[3] and e > b[1] and s < b[2] and n > b[0]):
-                return
-        if "transform" in node:
-            T = T @ mat(node["transform"])
-        if "content" in node:
-            u = urllib.parse.urljoin(base, node["content"]["uri"])
-            if u.endswith(".json"):
-                walk(json.loads(fetch(u))["root"], u, T)
-            else:
-                leaves.append((u, T))
-        for c in node.get("children", []):
-            walk(c, base, T)
 
-    walk(json.loads(fetch(LOD2))["root"], LOD2, np.eye(4))
+def ears(pts):
+    """Einfaches Polygon [(x, y)] ohne Schlusspunkt in Dreiecke zerlegen (Ear-Clipping) -> Indextripel."""
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    idx = list(range(len(pts)))
+    if sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in idx) < 0:
+        idx.reverse()   # gegen den Uhrzeigersinn
+    out = []
+    while len(idx) > 3:
+        for k in range(len(idx)):
+            i, j, l = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = pts[i], pts[j], pts[l]
+            if cross(a, b, c) > 0 and not any(
+                    cross(a, b, pts[q]) >= 0 and cross(b, c, pts[q]) >= 0 and cross(c, a, pts[q]) >= 0
+                    for q in idx if q not in (i, j, l)):
+                out.append((i, j, l))
+                del idx[k]
+                break
+        else:
+            del idx[0]   # entartet (Punkte auf einer Linie)
+    return out + [tuple(idx)] if len(idx) == 3 else out
+
+
+def lod2_roofs(gml):
+    """Dachflächen einer CityGML-Kachel als Dreiecke n×3×3 (Rechtswert, Hochwert, Höhe über dem Boden des Gebäudes).
+    ponytail: Löcher in Dachflächen (innere Ringe) werden überzeichnet."""
+    import numpy as np
+    ns = {"bldg": "http://www.opengis.net/citygml/building/1.0", "gml": "http://www.opengis.net/gml"}
+    rings = lambda el, kind: [np.array(p.text.split(), float).reshape(-1, 3) for p in
+                              el.iterfind(f".//bldg:{kind}//gml:exterior//gml:posList", ns)]
+    tris = []
+    for _, el in ElementTree.iterparse(gml):
+        if el.tag != "{%s}Building" % ns["bldg"]:
+            continue
+        roofs, ground = rings(el, "RoofSurface"), rings(el, "GroundSurface")
+        if roofs:
+            z0 = min(r[:, 2].min() for r in ground or roofs)
+            for r in roofs:
+                r = r[:-1] - (0, 0, z0)   # letzter Punkt = erster
+                tris += [r[list(t)] for t in ears((r[:, :2] - r[0, :2]).tolist())]
+        el.clear()
+    return np.array(tris).reshape(-1, 3, 3)
+
+
+def lod2_tile(e, n):
+    """Dachflächen einer 1-km-Kachel, als data/lod2/*.npz gecacht (die GML sind bis ~50 MB); None = keine Kachel
+    (außerhalb von NRW)."""
+    import numpy as np
+    cache = ROOT / "data" / "lod2" / f"{e}_{n}.npz"
+    if cache.exists():
+        return np.load(cache)["tris"]
+    try:
+        gml = fetch(LOD2.format(e, n))
+    except urllib.error.HTTPError as err:
+        if err.code == 404:
+            return None
+        raise
+    tris = lod2_roofs(io.BytesIO(gml))
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    part = cache.with_suffix(".part.npz")
+    np.savez_compressed(part, tris=tris)
+    part.rename(cache)
+    return tris
+
+
+def lod2_load(b):
+    """LoD2-Dachflächen im Ausschnitt b (S, W, N, O) aus den offenen Daten von Geobasis NRW: (Dreiecke n×3×2 in
+    Web-Mercator 0..1, Höhen n×3 über dem Boden in m, Normalen n×2 nach Ost und Süd); None, wenn dort nichts liegt."""
+    import numpy as np
+    corners = [utm32(la, lo) for la in (b[0], b[2]) for lo in (b[1], b[3])]
+    span = lambda i: range(int(min(c[i] for c in corners) // 1000), int(max(c[i] for c in corners) // 1000) + 1)
+    keys = [(e, n) for e in span(0) for n in span(1)]
     with ThreadPoolExecutor(WORKERS) as pool:
-        data = list(pool.map(lambda leaf: fetch(leaf[0]), leaves))
-    y_up = mat([1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1])   # glTF y-oben -> 3D Tiles z-oben
-    a, e2 = 6378137.0, 0.00669437999014   # WGS84
-    parts = []
-    for (url, T), d in zip(leaves, data):
-        n = struct.unpack("<I", d[12:16])[0]
-        j, blob = json.loads(d[20:20 + n]), d[28 + n:]
-
-        def acc(i):
-            A = j["accessors"][i]
-            view = j["bufferViews"][A["bufferView"]]
-            dt = np.dtype({5126: "<f4", 5123: "<u2", 5125: "<u4"}[A["componentType"]])
-            cols = {"VEC3": 3, "SCALAR": 1}[A["type"]]
-            start = view.get("byteOffset", 0) + A.get("byteOffset", 0)
-            step = view.get("byteStride") or cols * dt.itemsize
-            raw = np.frombuffer(blob, np.uint8, (A["count"] - 1) * step + cols * dt.itemsize, start)
-            rows = raw[np.arange(A["count"])[:, None] * step + np.arange(cols * dt.itemsize)]
-            return rows.view(dt).reshape(A["count"], cols)
-
-        for node in j["nodes"]:
-            m = T @ y_up @ mat(node.get("matrix", np.eye(4).ravel()))
-            for p in j["meshes"][node["mesh"]]["primitives"]:
-                x, y, z = (acc(p["attributes"]["POSITION"]).astype(float) @ m[:3, :3].T + m[:3, 3]).T
-                r = np.hypot(x, y)
-                lat = np.arctan2(z, r * (1 - e2))
-                for _ in range(4):   # ECEF -> geodätisch
-                    N = a / np.sqrt(1 - e2 * np.sin(lat) ** 2)
-                    h = r / np.cos(lat) - N
-                    lat = np.arctan2(z, r * (1 - e2 * N / (N + h)))
-                I = acc(p["indices"]).ravel().astype(int).reshape(-1, 3)
-                wx = (np.degrees(np.arctan2(y, x)) + 180) / 360
-                wy = (1 - np.arcsinh(np.tan(lat)) / np.pi) / 2
-                parts.append((np.stack([wx, wy], 1)[I], h[I], lat[I[:, 0]]))
+        parts = [t for t in pool.map(lambda key: lod2_tile(*key), keys) if t is not None and len(t)]
     if not parts:
         return None
-    xy, h, lat = (np.concatenate([p[i] for p in parts]) for i in range(3))
+    t = np.concatenate(parts)
+    lat, lon = utm32_inv(t[..., 0], t[..., 1])
+    xy = np.stack([(np.degrees(lon) + 180) / 360, (1 - np.arcsinh(np.tan(lat)) / np.pi) / 2], -1)
+    h, lat = t[..., 2], lat[:, 0]
     metre = 40075016.686 * np.cos(lat)   # Meter je Mercator-Einheit
     v = [np.column_stack([(xy[:, i] - xy[:, 0]) * metre[:, None], h[:, i] - h[:, 0]]) for i in (1, 2)]
     nv = np.cross(*v)
     length = np.linalg.norm(nv, axis=1)
-    roof = (length > 0) & (np.abs(nv[:, 2]) >= .25 * length)   # Wände und Entartetes weg
+    roof = (length > 0) & (np.abs(nv[:, 2]) >= .25 * length)   # Steiles und Entartetes weg
     nv = nv[roof] / length[roof, None]
     nv *= np.sign(nv[:, 2])[:, None]
-    print(f"LoD2: {len(leaves)} Kacheln, {int(roof.sum())} Dachflächen-Dreiecke", flush=True)
+    print(f"LoD2: {len(parts)} Kacheln, {int(roof.sum())} Dachflächen-Dreiecke", flush=True)
     return xy[roof], h[roof], nv[:, :2]
 
 
@@ -2932,13 +2980,13 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     if mini:
         mbld = mini_split(style)
     tris, credit = None, None
-    if mini and mini.get("lod2") and getattr(a, "lod2", True) and zmax >= LOD2_MINZOOM:
+    if mini and mini.get("lod2") and zmax >= LOD2_MINZOOM:
         try:
             tris = lod2_load(bbox(a.lat, a.lon, a.radius + .5))
         except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
             print(f"LoD2 nicht geladen ({e}), Dachrelief wird erfunden; später mit --force neu rendern")
         if tris is not None:
-            credit = f"3D-Gebäude: © GeoBasis-DE/BKG {time.strftime('%Y')} (Daten verändert)"
+            credit = LOD2_CREDIT
             attribution = ", ".join(filter(None, [attribution, credit]))
     bricks = None if a.pixel else meta.get("bricks")  # Klötzchen: Gebäude aus ganzen Steinen (brick_paint())
     if bricks:
