@@ -4,16 +4,16 @@
 #   - kalter blaugrauer Stahl, fast schwarze Schatten, entsättigt; Licht nur in Orange/Rotorange (Feuer, Warnleuchten)
 #   - Häuser als Stahlblöcke mit kalter Kante, in den Wänden glimmen Spitzbogenfenster orange
 #   - Nebenstraßen Stahlgrau, Hauptstraßen orange glühend, Autobahn rotorange
-#   - Friedhöfe mit Totenschädeln; Orts- und Ortsteilnamen in SV Basic Manual Bold, sonst IM Fell English; Beschriftung kaltweiß, POIs orange
+#   - Friedhöfe mit Totenschädeln; Orts- und Ortsteilnamen in SV Basic Manual Bold, sonst SV Basic Manual; Beschriftung kaltweiß, POIs orange
 title = "Grimdark"
 category = "nerd"
 mode = "dark"
 family = "Grimdark"
 order = 91
-font = "IM Fell English"
+font = "SV Basic Manual"
 preview_font = "Maple Mono"
-site_font = "IM Fell English"
-fonts = ["serif"]
+site_font = "SV Basic Manual"
+fonts = ["marker"]
 text_scale = 1.15
 colors = 64   # gebürstetes Metall: bei 32 Farben zerfielen die Schliffriefen in Treppen
 hide = ["poi_r20", "road_oneway*"]

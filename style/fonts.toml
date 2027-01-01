@@ -149,7 +149,7 @@ Regular = { file = "fantasque-sans-mono/FantasqueSansMono-Regular.ttf" }
 Bold    = { file = "fantasque-sans-mono/FantasqueSansMono-Bold.ttf" }
 Italic  = { file = "fantasque-sans-mono/FantasqueSansMono-Italic.ttf" }
 
-["SV Basic Manual"]   # Schreibmaschinen-Monospace (Johan Winge, Überarbeitung twosixfoursix, CC0); Grimdark-Marker und Ortsnamen
+["SV Basic Manual"]   # Schreibmaschinen-Monospace (Johan Winge, Überarbeitung twosixfoursix, CC0); Schrift von Grimdark
 group = "marker"     # Bold: DaFont-Original 2004 (Freeware, kein ß -> Noto), die Überarbeitung hat nur Regular
 Regular = { file = "sv-basic-manual/sv_basic_manual_v1100.ttf" }
 Bold    = { file = "sv-basic-manual/SVBasicManual-Bold.ttf" }
