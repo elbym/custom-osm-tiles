@@ -102,7 +102,7 @@ Building heights: the height styles (Hologramm, Holotisch, Cyberspace, Stadtlich
   - Drawing: circle in the marker accent mixed over the background (dark 22 %, light 16 %), ring 45 %, glyph 62 % of the circle in the style's `poi_*` text colour.
   - Motifs Phosphor lacks are drawn by us in `vendor/phosphor-extra/` (8 icons). They are line art with `stroke-width="16"`, which `poi_sprite()` replaces per weight via `STROKE` (light 12, regular 16, bold 24). Already requested upstream: helicopter #909, playground #577 (phosphor-icons/homepage). Phosphor does not accept icon contributions, only requests.
   - Weight follows the font group: mono → bold, serif → light, else regular.
-  - Shapes, shields and patterns stay from ofm.
+  - Shapes and patterns stay from ofm. Shields too, except in dark styles without an own `*shield*` rule: there `poi_sprite(sign=)` redraws `road_1`–`road_6` as dark signs with border and text in the street-name colour (user request 2027-01-01, the white ones glared).
   - User request (2026-11-23): Phosphor instead of the white OSM Bright discs, still in a circle, the circle a subtle variant of the accent. Sprite PNGs cannot be recoloured by paint properties (not SDF).
 - `style/base.json` is OpenFreeMap's OSM Bright, kept close to upstream. The only changes: the source is `mbtiles://{osm}`, the `ne2_shaded` raster layer is removed, and glyphs and the sprite (`ofm*`) are local. Do all customisation in `styles/*.toml`.
 - TOML keys:

@@ -267,8 +267,13 @@ def build_style(toml_path, font=None, center=None, pixel=False, figs_at=None):
                       "size": fspec.get("size", FIG), "line": fspec.get("line", 2), "rim": fspec.get("rim", 7),
                       "poses": fspec.get("poses"), **({"feuer": fspec["feuer"]} if fspec.get("feuer") else {})}
     weight = {"mono": "bold", "pixel": "bold", "serif": "light"}.get(fcfg.get("group"), "regular")
+    # dunkle Stile ohne eigene Schild-Regel: Straßenschilder in der Farbe der Straßennamen statt weiß
+    sign = p.get("highway-name-*", {}).get("text-color") if t.get("mode") == "dark" and not any(
+        "shield" in g for kind in ("paint", "layout") for g in t.get(kind, {})) else None
+    if sign:
+        next(l for l in s["layers"] if l["id"] == "highway-shield-non-us").setdefault("paint", {})["text-color"] = sign
     s["sprite"] = poi_sprite(weight, p["background"]["background-color"], accent, p["poi_*"]["text-color"],
-                             t.get("mode") == "dark", t.get("patterns"), figs, t.get("poi_badge"))
+                             t.get("mode") == "dark", t.get("patterns"), figs, t.get("poi_badge"), sign)
     if t.get("poi_badge"):  # Siegelvariante je POI aus der Feature-ID (letzte Ziffer = OSM-Typ, daher /10)
         m = ["%", ["floor", ["/", ["to-number", ["id"], 0], 10]], t["poi_badge"].get("variants", 10)]
         for l in s["layers"]:
@@ -893,7 +898,7 @@ def figures(s, bounds, mb, names, places=None, density=0.45, density_rich=0.85, 
                    "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.55, 16, 0.85, 17, 1]}})
 
 
-def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=None):
+def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=None, sign=None):
     """Sprite wie style/ofm(@2x), aber die POI-Bilder aus style/icons.toml neu: Phosphor-Symbol in der POI-Farbe
     auf einem Kreis in dezentem Akzent (dunkel 22 %, hell 16 % Akzent über dem Grund), Ring 45 %.
     Liegt in style/sprites/ (gitignored, im Container unter /data); je Kombination nur einmal erzeugt.
@@ -901,11 +906,15 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
     vendor/patterns/<symbol>.svg in color auf bg (fill-pattern ersetzt die Füllfarbe), unten an das Sprite angehängt.
     figs (figures im Stil): {names, ink, sticker} -> Bilder fig-<figur>-<pose>[-m] aus vendor/figures/<figur>/<pose>.svg
     (-m gespiegelt), mit Tuschekontur ink und breitem Sticker-Rand sticker (Lesbarkeit auf jedem Grund), in Zeilen
-    unter den Mustern. size/line/rim: Bildgröße, Kontur- und Randbreite (im 64er-Raster). currentColor in den Zeichnungen = ink (Schraffur, Konturen mit eigener Breite)."""
+    unter den Mustern. size/line/rim: Bildgröße, Kontur- und Randbreite (im 64er-Raster). currentColor in den Zeichnungen = ink (Schraffur, Konturen mit eigener Breite).
+    sign: Farbe für Straßenschilder (road_1 … road_6) dunkler Stile, dunkles Schild mit Rand in dieser Farbe; die weißen
+    aus OSM Bright blendeten (Nutzerwunsch 2027-01-01)."""
     hexrgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
-    mix = lambda t: "#%02x%02x%02x" % tuple(round(b + (a - b) * t) for b, a in zip(hexrgb(bg), hexrgb(accent)))
+    mix = lambda t, c=accent: "#%02x%02x%02x" % tuple(round(b + (a - b) * t) for b, a in zip(hexrgb(bg), hexrgb(c)))
     disc, ring = mix(0.22 if dark else 0.16), mix(0.45)
     name = f"sprites/{weight}-{bg[1:]}-{accent[1:]}-{glyph[1:]}"
+    if sign:
+        name += f"-s{sign[1:]}"
     if badge:  # poi_badge im Stil: Plakette statt Kreis
         name += "-" + hashlib.sha1((json.dumps(badge, sort_keys=True) + inspect.getsource(seal_svg)).encode()).hexdigest()[:6]
     if patterns or figs:  # Figuren und Muster mit Dateiinhalt im Hash, sonst bliebe nach dem Nachzeichnen das alte Sprite
@@ -956,6 +965,13 @@ def poi_sprite(weight, bg, accent, glyph, dark, patterns=None, figs=None, badge=
         if badge:  # Siegel brauchen Platz für die Streifen: eigene Zeilen unter dem Sprite, Zellen d × (d + tail)
             cell_w, cell_h, cx0 = 21 * pr, (21 + badge["tail"]) * pr, 0
             px += bytes(w * cell_h * 4)
+        for key, r in idx.items() if sign else ():
+            if re.fullmatch(r"road_\d", key):
+                x, y, rw, rh, q = r["x"], r["y"], r["width"], r["height"], r["pixelRatio"]
+                for row in range(y, y + rh):
+                    px[(row * w + x) * 4:(row * w + x + rw) * 4] = bytes(rw * 4)
+                svg.append(f'<rect x="{x + q / 2}" y="{y + q / 2}" width="{rw - q}" height="{rh - q}" rx="{2 * q}" '
+                           f'fill="{mix(.12, sign)}" stroke="{mix(.55, sign)}" stroke-width="{q}"/>')
         for key, r in list(idx.items()):
             icon = icons.get(key.removesuffix("_11"))
             if not icon or key in (patterns or {}):
