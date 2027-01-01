@@ -1206,7 +1206,8 @@ def reindex(outdir, label=None):
             continue
         meta = tomllib.loads(st.read_text())
         cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
-                   family=meta.get("family", meta.get("title", st.stem)), attribution=meta.get("attribution", ""),
+                   family=meta.get("family", meta.get("title", st.stem)),
+                   attribution=", ".join(filter(None, [meta.get("attribution", ""), cfg.get("lod2")])),
                    order=meta.get("order", 50), overlay=meta.get("overlay"),
                    marker=dict(meta.get("marker", {"type": "leaflet"}),
                                label=label or cfg.get("marker", {}).get("label", "hier")),
@@ -1285,6 +1286,7 @@ def build_site(a):
     s.lat, s.lon, s.label, s.zoom = cfg["lat"], cfg["lon"], cfg["label"], cfg["zoom"]
     s.radius, s.viewport, s.retina = cfg["radius"], cfg["viewport"], cfg["retina"]
     s.detail_from, s.detail_radius = 99, cfg["radius"]  # kein Detailbereich
+    s.lod2 = False   # Lizenz des basemap.de-3D-Dienstes: nur Testzwecke, daher nicht auf die öffentliche Seite
     site = ROOT / "site"
     site.mkdir(exist_ok=True)
     wanted, jobs = set(), []
@@ -1673,13 +1675,135 @@ def mini_split(style):
     return b
 
 
-def mini_paint(img, mask, ox, oy, k, cfg):
+LOD2 = "https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/lod2_4326_null.json"   # basemap.de 3D, Höhe Null
+LOD2_MINZOOM = 15   # darunter sind Dächer zu klein für das Relief
+
+
+def lod2_load(b):
+    """LoD2-Dachflächen im Ausschnitt b (S, W, N, O) aus dem 3D-Dienst von basemap.de (deutschlandweit, 3D Tiles):
+    (Dreiecke n×3×2 in Web-Mercator 0..1, Höhen n×3 in m, Normalen n×2 nach Ost und Süd). Nur im Arbeitsspeicher: die
+    Lizenz des Dienstes erlaubt kein Speichern über die Laufzeit hinaus."""
+    import numpy as np
+    mat = lambda m: np.array(m, float).reshape(4, 4).T
+    leaves = []
+
+    def walk(node, base, T):
+        bv = node["boundingVolume"]
+        if "region" in bv:
+            w, s, e, n = [math.degrees(v) for v in bv["region"][:4]]
+            if not (w < b[3] and e > b[1] and s < b[2] and n > b[0]):
+                return
+        if "transform" in node:
+            T = T @ mat(node["transform"])
+        if "content" in node:
+            u = urllib.parse.urljoin(base, node["content"]["uri"])
+            if u.endswith(".json"):
+                walk(json.loads(fetch(u))["root"], u, T)
+            else:
+                leaves.append((u, T))
+        for c in node.get("children", []):
+            walk(c, base, T)
+
+    walk(json.loads(fetch(LOD2))["root"], LOD2, np.eye(4))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        data = list(pool.map(lambda leaf: fetch(leaf[0]), leaves))
+    y_up = mat([1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1])   # glTF y-oben -> 3D Tiles z-oben
+    a, e2 = 6378137.0, 0.00669437999014   # WGS84
+    parts = []
+    for (url, T), d in zip(leaves, data):
+        n = struct.unpack("<I", d[12:16])[0]
+        j, blob = json.loads(d[20:20 + n]), d[28 + n:]
+
+        def acc(i):
+            A = j["accessors"][i]
+            view = j["bufferViews"][A["bufferView"]]
+            dt = np.dtype({5126: "<f4", 5123: "<u2", 5125: "<u4"}[A["componentType"]])
+            cols = {"VEC3": 3, "SCALAR": 1}[A["type"]]
+            start = view.get("byteOffset", 0) + A.get("byteOffset", 0)
+            step = view.get("byteStride") or cols * dt.itemsize
+            raw = np.frombuffer(blob, np.uint8, (A["count"] - 1) * step + cols * dt.itemsize, start)
+            rows = raw[np.arange(A["count"])[:, None] * step + np.arange(cols * dt.itemsize)]
+            return rows.view(dt).reshape(A["count"], cols)
+
+        for node in j["nodes"]:
+            m = T @ y_up @ mat(node.get("matrix", np.eye(4).ravel()))
+            for p in j["meshes"][node["mesh"]]["primitives"]:
+                x, y, z = (acc(p["attributes"]["POSITION"]).astype(float) @ m[:3, :3].T + m[:3, 3]).T
+                r = np.hypot(x, y)
+                lat = np.arctan2(z, r * (1 - e2))
+                for _ in range(4):   # ECEF -> geodätisch
+                    N = a / np.sqrt(1 - e2 * np.sin(lat) ** 2)
+                    h = r / np.cos(lat) - N
+                    lat = np.arctan2(z, r * (1 - e2 * N / (N + h)))
+                I = acc(p["indices"]).ravel().astype(int).reshape(-1, 3)
+                wx = (np.degrees(np.arctan2(y, x)) + 180) / 360
+                wy = (1 - np.arcsinh(np.tan(lat)) / np.pi) / 2
+                parts.append((np.stack([wx, wy], 1)[I], h[I], lat[I[:, 0]]))
+    if not parts:
+        return None
+    xy, h, lat = (np.concatenate([p[i] for p in parts]) for i in range(3))
+    metre = 40075016.686 * np.cos(lat)   # Meter je Mercator-Einheit
+    v = [np.column_stack([(xy[:, i] - xy[:, 0]) * metre[:, None], h[:, i] - h[:, 0]]) for i in (1, 2)]
+    nv = np.cross(*v)
+    length = np.linalg.norm(nv, axis=1)
+    roof = (length > 0) & (np.abs(nv[:, 2]) >= .25 * length)   # Wände und Entartetes weg
+    nv = nv[roof] / length[roof, None]
+    nv *= np.sign(nv[:, 2])[:, None]
+    print(f"LoD2: {len(leaves)} Kacheln, {int(roof.sum())} Dachflächen-Dreiecke", flush=True)
+    return xy[roof], h[roof], nv[:, :2]
+
+
+def lod2_window(tris, z, ox, oy, w, h, k):
+    """Dachflächen als Raster für ein Fenster: ox/oy Weltpixel (Zoom z) links oben, w×h Bildpixel, k je Weltpixel.
+    -> (Höhe in Weltpixeln, Maske, Normale x, Normale y); je Pixel zählt die höchste Fläche."""
+    import numpy as np
+    xy, hm, nv = tris
+    n = 256 * 2 ** z
+    px = (xy[..., 0] * n - ox) * k
+    py = (xy[..., 1] * n - oy) * k
+    top = np.full((h, w), -np.inf)
+    nx, ny = np.zeros((h, w)), np.zeros((h, w))
+    near = (px.max(1) >= 0) & (px.min(1) <= w) & (py.max(1) >= 0) & (py.min(1) <= h)
+    for i in np.flatnonzero(near):
+        (x0, x1, x2), (y0, y1, y2) = px[i], py[i]
+        det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        if det == 0:
+            continue
+        xa, xb = max(int(min(x0, x1, x2)), 0), min(int(max(x0, x1, x2)) + 1, w)
+        ya, yb = max(int(min(y0, y1, y2)), 0), min(int(max(y0, y1, y2)) + 1, h)
+        if xa >= xb or ya >= yb:
+            continue
+        gx, gy = np.arange(xa, xb) + .5, np.arange(ya, yb)[:, None] + .5
+        l0 = ((y1 - y2) * (gx - x2) + (x2 - x1) * (gy - y2)) / det
+        l1 = ((y2 - y0) * (gx - x2) + (x0 - x2) * (gy - y2)) / det
+        l2 = 1 - l0 - l1
+        zz = l0 * hm[i, 0] + l1 * hm[i, 1] + l2 * hm[i, 2]
+        sl = (slice(ya, yb), slice(xa, xb))
+        up = (l0 >= -.02) & (l1 >= -.02) & (l2 >= -.02) & (zz > top[sl])
+        top[sl][up], nx[sl][up], ny[sl][up] = zz[up], nv[i, 0], nv[i, 1]
+    have = np.isfinite(top)
+    lat = math.atan(math.sinh(math.pi * (1 - 2 * (oy + h / k / 2) / n)))
+    metres = 40075016.686 * math.cos(lat) / n   # Meter je Weltpixel
+    return np.where(have, top, 0) / metres, have, nx, ny
+
+
+def zoom_value(v, zoom):
+    """Wert einer ["interpolate", ["linear"], ["zoom"], z, w, …]-Angabe bei zoom (für fill-translate); sonst v selbst."""
+    if not (isinstance(v, list) and v and v[0] == "interpolate"):
+        return v
+    import numpy as np
+    stops, vals = v[3::2], [x[1] if x and x[0] == "literal" else x for x in v[4::2]]
+    return [float(np.interp(zoom, stops, [q[i] for q in vals])) for i in range(2)]
+
+
+def mini_paint(img, mask, ox, oy, k, cfg, lod=None):
     """Bemalung wie bei einer Miniatur (mini im Stil, Grimdark): img = Karte RGB 0..1, mask = mini_split()-Durchgang,
     ox/oy Weltkoordinate der linken oberen Ecke, k Bildpixel je Weltpixel. Licht kommt von oben links. Alles hängt an
     Weltkoordinaten oder an der nahen Umgebung, daher nahtlos (Rand aus Nachbarn). Trockenbürsten braucht etwas
     Erhabenes (Nutzerwunsch 2027-01-01: eine gleichmäßige Kantenlinie sah wie ein Photoshop-Ebeneneffekt aus):
-    1. Dachrelief: Walmdach aus dem Abstand zur Kante (Firste folgen dem Grundriss), darauf Luken, Lüfter, Rippenfelder
-       und Ziegelreihen; Dachflächen je nach Neigung heller oder dunkler
+    1. Dachrelief: mit lod (lod2_window(), `lod2` im Stil) die echten Dachflächen, hell oder dunkel nach Neigung; ohne
+       Daten erfunden: Walmdach aus dem Abstand zur Kante (Firste folgen dem Grundriss), Luken, Lüfter, Rippenfelder
+       und Ziegelreihen
     2. Wash: dunkle Säume um die Häuser, rund um die Aufbauten und in den Fugen
     3. Drybrush: kurze Striche, nur wo es erhaben ist, körnig abreißend und mit wechselnder Pinselladung; Rostflecken"""
     import numpy as np
@@ -1709,18 +1833,36 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     H = blur(H * solid, .25)
     dy, dx = np.gradient(H)
     sun = (dx + dy) * k / np.sqrt(2)
+    if lod is None:
+        lh, real, nx, ny = H, np.zeros_like(solid), H, H
+    else:
+        lh, have, nx, ny = lod
+        real = have & solid
+    H = np.where(real, lh, H)
+    face = np.clip(-(nx + ny) / np.sqrt(2) * 1.8, -1, 1) * real   # LoD2: Neigung der Dachfläche zum Licht oben links
+    sun = np.where(real, -(nx + ny) / np.sqrt(2), sun)
     out = img * np.where(solid, .82 * (1 + np.clip(sun, -1, 1) * .28), 1)[..., None]
+    if lod is not None:
+        flat = img * (.95 * (1 + face * np.where(face > 0, .35, .6)))[..., None]
+        flat = mix(flat, cfg.get("metal", "#6d7e8a"), np.clip(face, 0, 1) * .6)
+        out = np.where(real[..., None], flat, out)
 
     # 2. Wash
     ao = blur(house, 4) * (1 - house)
     out = out * (1 - np.clip(ao * 1.6, 0, 1) * cfg.get("wash", .55))[..., None]
-    drop = np.clip(blur(H, .8) - H, 0, 1)
-    out = out * (1 - np.clip(drop * 1.4 + blur(seam, .7) * 2, 0, 1) * cfg.get("wash_seam", .6))[..., None]
+    inner = blur(H * solid, .8) / np.maximum(blur(solid.astype(float), .8), 1e-3)   # LoD2: der Boden zählt nicht mit
+    drop = np.where(real, np.clip((inner - H) * 1.2, 0, 1), np.clip(blur(H, .8) - H, 0, 1))
+    out = out * (1 - np.clip(drop * np.where(real, .9, 1.4) + blur(seam, .7) * 2, 0, 1)
+                 * cfg.get("wash_seam", .6))[..., None]
 
     # 3. Was der Pinsel trifft: Firste, Grate, Oberkanten der Aufbauten, Traufe
     peak = np.clip((H - blur(H, .8)) * 3.2, 0, 1) * solid
     eave = solid * np.clip((roof - blur(roof, 1.2)) * 3, 0, 1)
-    catch = np.clip(peak * .8 + eave * .45 + np.clip(sun, 0, 1) * .25, 0, 1) * solid
+    catch = np.clip(peak * .8 + eave * .45 + np.clip(sun, 0, 1) * .25, 0, 1)
+    if lod is not None:   # Firste, Grate und Höhenstufen
+        edge = np.clip((H - inner) * 3.5, 0, 1) * .95 + eave * .25 + np.clip(sun, 0, 1) * .3
+        catch = np.where(real, np.clip(edge, 0, 1), catch)
+    catch = catch * solid
 
     def strokes(ang, seed):  # schmale, kurze Striche
         u, v = gx * np.cos(ang) + gy * np.sin(ang), -gx * np.sin(ang) + gy * np.cos(ang)
@@ -1741,7 +1883,7 @@ def mini_paint(img, mask, ox, oy, k, cfg):
     return np.clip(out, 0, 1)
 
 
-def mini_tile(tiles, base, z, x, y, sfx, cfg):
+def mini_tile(tiles, base, z, x, y, sfx, cfg, tris=None, shift=(0, 0)):
     """Eine Kachel bemalen (mini_paint()): Karte aus den fertig gerenderten Nachbarkacheln auf der Platte (fehlt eine,
     Rand des Gebiets: Mitte wiederholt), Gebäude-Durchgang über parent(); mit einem Achtel Kachel Rand."""
     import numpy as np
@@ -1756,7 +1898,10 @@ def mini_tile(tiles, base, z, x, y, sfx, cfg):
     s = mp.shape[0] // 3
     m, k = s // 8, s / 256
     cut = lambda a: a[s - m:2 * s + m, s - m:2 * s + m] / 255
-    out = mini_paint(cut(mp), cut(mk), x * 256 - m / k, y * 256 - m / k, k, cfg)[m:m + s, m:m + s]
+    ox, oy, lod = x * 256 - m / k, y * 256 - m / k, None
+    if tris is not None and z >= LOD2_MINZOOM:   # shift: Versatz des Dachs (building-top) in Weltpixeln
+        lod = lod2_window(tris, z, ox - shift[0], oy - shift[1], s + 2 * m, s + 2 * m, k)
+    out = mini_paint(cut(mp), cut(mk), ox, oy, k, cfg, lod)[m:m + s, m:m + s]
     buf = io.BytesIO()
     Image.fromarray((out * 255).round().astype(np.uint8)).save(buf, "PNG")
     return buf.getvalue()
@@ -2786,6 +2931,15 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
     mini = None if a.pixel else meta.get("mini")  # Miniatur-Bemalung (Grimdark): Gebäudemasken als eigener Durchgang
     if mini:
         mbld = mini_split(style)
+    tris, credit = None, None
+    if mini and mini.get("lod2") and getattr(a, "lod2", True) and zmax >= LOD2_MINZOOM:
+        try:
+            tris = lod2_load(bbox(a.lat, a.lon, a.radius + .5))
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
+            print(f"LoD2 nicht geladen ({e}), Dachrelief wird erfunden; später mit --force neu rendern")
+        if tris is not None:
+            credit = f"3D-Gebäude: © GeoBasis-DE/BKG {time.strftime('%Y')} (Daten verändert)"
+            attribution = ", ".join(filter(None, [attribution, credit]))
     bricks = None if a.pixel else meta.get("bricks")  # Klötzchen: Gebäude aus ganzen Steinen (brick_paint())
     if bricks:
         style, kbld = brick_split(style)
@@ -2900,7 +3054,9 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
         with tileserver(mbld, out.name + "-mini", mb) as base:
             def mini_one(f):
                 z, x, y, sfx = zxy(f)
-                data = mini_tile(out / "tiles", base, z, x, y, sfx, mini)
+                top = next(l for l in mbld["layers"] if l["id"] == "building-top")   # tileserver: Stil-Zoom = z − 1
+                shift = zoom_value(top["paint"].get("fill-translate", [0, 0]), z - 1)
+                data = mini_tile(out / "tiles", base, z, x, y, sfx, mini, tris, shift)
                 if stains:  # Dunst über die bemalte Karte, unter die Beschriftung
                     data = stain_png(data, x, y, stains)
                 (f.parent / f"{f.stem}.mini.png").write_bytes(data)
@@ -2929,6 +3085,8 @@ def render(a, style_file, out, mb, font=None, standalone=True, keep=False):
                detail_from=a.detail_from, bounds=[[b[0], b[1]], [b[2], b[3]]],
                detail=[[d[0], d[1]], [d[2], d[3]]], attribution=attribution,
                style=Path(style_file).stem, font=font, ext=ext, pixel=a.pixel, hash=fp, anim=anim)
+    if credit:
+        cfg["lod2"] = credit  # für --reindex
     meta = tomllib.loads(Path(style_file).read_text())  # Gliederung der Vorschau
     cfg.update(category=meta.get("category", "standard"), mode=meta.get("mode", "light"),
                family=meta.get("family", meta.get("title", Path(style_file).stem)), order=meta.get("order", 50),
