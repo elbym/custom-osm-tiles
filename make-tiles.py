@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 PORT = 8089
-PLANETILER = "ghcr.io/onthegomap/planetiler:latest"
+PLANETILER = "ghcr.io/onthegomap/planetiler:0.12.0"   # fest: latest ist eine Vorabversion, 0.13-SNAPSHOT stürzte am 2027-01-01 ab (SIGILL in libdeflate)
 TILESERVER = "docker.io/maptiler/tileserver-gl:latest"
 NOTO = "https://github.com/openmaptiles/fonts/releases/download/v2.0/noto-sans.zip"
 WORKERS = 4   # gleichzeitige Kachel-Anfragen; gemessen: mehr bremst (Rendern + WebP nutzen schon mehrere Kerne)

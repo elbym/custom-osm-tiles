@@ -37,7 +37,7 @@ There are no tests. To check a rendering change, re-render and look at a tile ne
 
 `make-tiles.py` drives everything; its only Python dependency is fontTools, called as a subprocess.
 
-1. `ensure_mbtiles()` runs a Planetiler container that builds `data/<area>.mbtiles` (OpenMapTiles schema) from a Geofabrik extract, default `detmold-regbez`. The result is cached; delete it to refresh the OSM data.
+1. `ensure_mbtiles()` runs a Planetiler container (pinned to 0.12.0: `latest` is a snapshot build, 0.13-SNAPSHOT crashed on this machine with SIGILL in libdeflate, 2027-01-01) that builds `data/<area>.mbtiles` (OpenMapTiles schema) from a Geofabrik extract, default `detmold-regbez`. The result is cached; delete it to refresh the OSM data.
 2. `ensure_noto()` downloads the Noto Sans fallback glyphs. `ensure_glyphs()` builds any other missing glyph folders (see Fonts).
 3. `build_style()` merges `styles/<name>.toml` into `style/base.json` and writes `data/style-<out>.json`.
 4. `render()` starts tileserver-gl on **127.0.0.1:8089**, because 8080 is taken by ddev on this machine.
