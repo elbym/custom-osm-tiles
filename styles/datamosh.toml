@@ -76,12 +76,12 @@ text-halo-color = "#f4f4f1"
 text-color = "#5b616b"
 text-halo-color = "#f4f4f1"
 [paint."poi_*"]
-text-color = "#00a352"
+text-color = "#058040"
 text-halo-color = "#f4f4f1"
 [paint."water*label"]
 text-color = "#2f6f9c"
 [paint."airport"]
-text-color = "#00a352"
+text-color = "#058040"
 text-halo-color = "#f4f4f1"
 
 # >>> Marker

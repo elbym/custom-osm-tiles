@@ -69,14 +69,14 @@ text-halo-color = "rgba(255,255,255,0.66)"
 [paint."label_village"]
 text-color = "#555555"
 [paint."label_other"]
-text-color = "#888888"
+text-color = "#636363"
 [paint."highway-name-*"]
 text-color = "#222222"
 text-halo-color = "#ffffff"
 [paint."poi_*"]
 text-color = "#246986"
 [paint."water*label"]
-text-color = "#1a6e99"
+text-color = "#146a95"
 
 # >>> Marker
 # Sprechblasen-Marker (angelehnt an Heroicons "chat-bubble-bottom-center"): Label in der Blase, Spitze unten mittig auf der Position

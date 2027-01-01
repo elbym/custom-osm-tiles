@@ -104,7 +104,7 @@ text-halo-color = "#232327"
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#d96629", ["trunk", "primary"], "#75bfff", "#5e88b0"]
+text-color = ["match", ["get", "class"], "motorway", "#dc692c", ["trunk", "primary"], "#75bfff", "#648eb6"]
 text-halo-color = "#232327"
 text-halo-width = 1.5
 [paint."highway-name-major"]

@@ -92,14 +92,14 @@ text-halo-color = "#cdd4d8"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."poi_*"]
-text-color = "#8a3a14"
+text-color = "#86360f"
 text-halo-color = "#cdd4d8"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."water*label"]
 text-color = "#3a4a54"
 [paint."airport"]
-text-color = "#8a3a14"
+text-color = "#86360f"
 text-halo-color = "#cdd4d8"
 
 # Ortsnamen gerahmt wie Zeilen auf den Bildschirmen der Vorlage (Nutzerwunsch 2026-11-28): "++ Bielefeld ++",
@@ -188,11 +188,11 @@ schaedel = { symbol = "schaedel", color = "#5d6a70", bg = "#a3ada8" }
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#a8301c", ["trunk", "primary"], "#8a4a14", "#2a333a"]
+text-color = ["match", ["get", "class"], "motorway", "#99200b", ["trunk", "primary"], "#7c3e03", "#2a333a"]
 text-halo-color = "#cdd4d8"
 text-halo-width = 1.5
 [paint."highway-name-major"]
-text-color = "#8a4a14"
+text-color = "#7c3e03"
 # <<< Akzent-Beschriftung
 
 # Marker als Bildschirm im Stahlgehäuse (look cogitator, CSS in template.html/src/streifen.css): das einzige Grün

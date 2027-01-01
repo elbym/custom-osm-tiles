@@ -77,9 +77,9 @@ text-halo-color = "#1b1a19"
 text-halo-width = 2.5
 text-halo-blur = 0
 [paint."label_city*"]
-text-color = "#d4503c"
+text-color = "#dc5843"
 [paint."label_town*"]
-text-color = "#d4503c"
+text-color = "#dc5843"
 [paint."highway-name-*"]
 text-color = "#efe6d2"
 text-halo-color = "#1b1a19"

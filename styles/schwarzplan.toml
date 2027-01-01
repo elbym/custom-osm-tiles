@@ -37,7 +37,7 @@ fill-opacity = 1
 text-color = "#2b2a27"
 text-halo-color = "#e7e3d9"
 [paint."highway-name-*"]
-text-color = "#77746d"
+text-color = "#68655e"
 text-halo-color = "#e7e3d9"
 [paint."poi_*"]
 text-color = "#555555"   # unsichtbar (poi_* aus), nur für die Symbolfarben im Sprite

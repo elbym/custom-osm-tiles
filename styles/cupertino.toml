@@ -78,7 +78,7 @@ text-halo-color = "#ffffff"
 [paint."poi_*"]
 text-color = "#8b6928"
 [paint."water*label"]
-text-color = "#3f86c0"
+text-color = "#2a73ab"
 
 # >>> Marker
 # Sprechblasen-Marker (angelehnt an Heroicons "chat-bubble-bottom-center"): Label in der Blase, Spitze unten mittig auf der Position

@@ -88,7 +88,7 @@ text-halo-color = "#f9f9fa"
 text-color = "#0060df"
 text-halo-color = "#f9f9fa"
 [paint."poi_transit"]
-text-color = "#058b00"
+text-color = "#068501"
 [paint."water*label"]
 text-color = "#0060df"
 [paint."airport"]

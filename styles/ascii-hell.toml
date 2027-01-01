@@ -73,12 +73,12 @@ line-color = "#881798"
 line-color = "#8a8a8a"
 
 [paint."*label*"]
-text-color = "#1a7f8e"
+text-color = "#0e7988"
 text-halo-color = "#f2f2f2"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."label_*"]
-text-color = "#1a7f8e"
+text-color = "#0e7988"
 text-halo-color = "#f2f2f2"
 text-halo-width = 2
 text-halo-blur = 0
@@ -88,7 +88,7 @@ text-halo-color = "#f2f2f2"
 text-halo-width = 2
 text-halo-blur = 0
 [paint."highway-name-major"]
-text-color = "#8a6d00"
+text-color = "#876b01"
 [paint."poi_*"]
 text-color = "#881798"
 text-halo-color = "#f2f2f2"
@@ -105,7 +105,7 @@ text-halo-color = "#f2f2f2"
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#c50f1f", ["trunk", "primary"], "#8a6d00", "#3f3f3f"]
+text-color = ["match", ["get", "class"], "motorway", "#c50f1f", ["trunk", "primary"], "#876b01", "#3f3f3f"]
 text-halo-color = "#f2f2f2"
 text-halo-width = 1.5
 # <<<

@@ -84,7 +84,7 @@ line-color = "#333333"
 text-color = "#c4c4c4"
 text-halo-color = "#212121"
 [paint."highway-name-*"]
-text-color = "#666666"
+text-color = "#878787"
 text-halo-color = "#1f1f1f"
 [paint."poi_*"]
 text-color = "#6886db"

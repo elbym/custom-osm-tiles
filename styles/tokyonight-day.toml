@@ -78,23 +78,23 @@ line-color = "#e1e2e7"
 
 # Orts- und POI-Namen in der Akzentfarbe des Markers (#9854f1, mit Text/Grund gemischt für Kontrast)
 [paint."*label*"]
-text-color = "#8956ea"
+text-color = "#7943d7"
 text-halo-color = "#ffffff"
 [paint."label_*"]
-text-color = "#8956ea"
+text-color = "#7943d7"
 text-halo-color = "#ffffff"
 [paint."highway-name-*"]
-text-color = "#6172b0"
+text-color = "#52629e"
 text-halo-color = "#ffffff"
 [paint."poi_*"]
-text-color = "#6c5adb"
+text-color = "#6350d0"
 text-halo-color = "#ffffff"
 [paint."poi_transit"]
-text-color = "#007197"
+text-color = "#066d91"
 [paint."water*label"]
-text-color = "#2e7de9"
+text-color = "#0961cb"
 [paint."airport"]
-text-color = "#6c5adb"
+text-color = "#6350d0"
 text-halo-color = "#ffffff"
 
 # >>> Akzent-Beschriftung
@@ -104,11 +104,11 @@ text-halo-color = "#ffffff"
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#b15c00", ["trunk", "primary"], "#9854f1", "#007197"]
+text-color = ["match", ["get", "class"], "motorway", "#9b5003", ["trunk", "primary"], "#833bd8", "#066d91"]
 text-halo-color = "#e1e2e7"
 text-halo-width = 1.5
 [paint."highway-name-major"]
-text-color = "#9854f1"
+text-color = "#833bd8"
 # <<< Akzent-Beschriftung
 
 # >>> Marker

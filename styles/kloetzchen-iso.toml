@@ -125,7 +125,7 @@ spielfeld = { symbol = "gitter", color = "#cfd4e3", bg = "#eceef4" }
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#d63c3c", ["trunk", "primary"], "#3b5bdb", "#4a5070"]
+text-color = ["match", ["get", "class"], "motorway", "#cb3032", ["trunk", "primary"], "#3b5bdb", "#4a5070"]
 text-halo-color = "#ffffff"
 text-halo-width = 1.5
 [paint."highway-name-major"]

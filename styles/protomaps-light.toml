@@ -82,15 +82,15 @@ line-color = "#e0e0e0"
 text-color = "#5c5c5c"
 text-halo-color = "#e0e0e0"
 [paint."highway-name-*"]
-text-color = "#938a8d"
+text-color = "#6a6164"
 text-halo-color = "#ffffff"
 [paint."poi_*"]
 text-color = "#6a5b8f"
 text-halo-color = "#ffffff"
 [paint."poi_transit"]
-text-color = "#315bcf"
+text-color = "#305ace"
 [paint."water*label"]
-text-color = "#728dd4"
+text-color = "#475fa2"
 
 # >>> Marker
 # Sprechblasen-Marker (angelehnt an Heroicons "chat-bubble-bottom-center"): Label in der Blase, Spitze unten mittig auf der Position

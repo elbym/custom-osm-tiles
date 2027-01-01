@@ -145,19 +145,19 @@ text-color = "#f4e6dc"
 text-halo-color = "#3e3f5e"
 text-halo-width = 1.6
 [paint."poi_*"]
-text-color = "#ffc070"
+text-color = "#fed7a8"
 text-halo-color = "#3e3f5e"
 [paint."water*label"]
-text-color = "#c8d2f0"
+text-color = "#d2dcfb"
 [paint."airport"]
-text-color = "#ffc070"
+text-color = "#fed7a8"
 text-halo-color = "#3e3f5e"
 
 # Straßennummern ohne weißes Schild, im Licht der Straße
 [layout."*shield*"]
 icon-image = ""
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#fff2dc", ["trunk", "primary"], "#ffdca0", "#ffc070"]
+text-color = ["match", ["get", "class"], "motorway", "#fff2dc", ["trunk", "primary"], "#ffdca0", "#fed7a8"]
 text-halo-color = "#3e3f5e"
 text-halo-width = 1.5
 

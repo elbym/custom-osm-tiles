@@ -91,14 +91,14 @@ text-halo-color = "#282c34"
 text-color = "#abb2bf"
 text-halo-color = "#282c34"
 [paint."poi_*"]
-text-color = "#5492c6"
+text-color = "#5a98cd"
 text-halo-color = "#282c34"
 [paint."poi_transit"]
 text-color = "#56b6c2"
 [paint."water*label"]
 text-color = "#61afef"
 [paint."airport"]
-text-color = "#5492c6"
+text-color = "#5a98cd"
 text-halo-color = "#282c34"
 
 # >>> Akzent-Beschriftung
@@ -108,7 +108,7 @@ text-halo-color = "#282c34"
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#e06c75", "trunk", "#d19a66", "primary", "#e5c07b", "#98c379"]
+text-color = ["match", ["get", "class"], "motorway", "#e36e77", "trunk", "#d19a66", "primary", "#e5c07b", "#98c379"]
 text-halo-color = "#282c34"
 text-halo-width = 1.5
 [paint."highway-name-major"]

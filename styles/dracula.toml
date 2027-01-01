@@ -98,14 +98,14 @@ text-halo-color = "#282a36"
 text-color = "#e2e2dc"
 text-halo-color = "#282a36"
 [paint."poi_*"]
-text-color = "#d068a6"
+text-color = "#d76eac"
 text-halo-color = "#282a36"
 [paint."poi_transit"]
 text-color = "#8be9fd"
 [paint."water*label"]
 text-color = "#8be9fd"
 [paint."airport"]
-text-color = "#d068a6"
+text-color = "#d76eac"
 text-halo-color = "#282a36"
 
 # >>> Akzent-Beschriftung

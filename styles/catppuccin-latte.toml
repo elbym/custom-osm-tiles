@@ -90,9 +90,9 @@ text-halo-color = "#ffffff"
 text-color = "#7341c0"
 text-halo-color = "#ffffff"
 [paint."poi_transit"]
-text-color = "#1e66f5"
+text-color = "#1b63f2"
 [paint."water*label"]
-text-color = "#209fb5"
+text-color = "#07788a"
 [paint."airport"]
 text-color = "#7341c0"
 text-halo-color = "#ffffff"
@@ -104,7 +104,7 @@ text-halo-color = "#ffffff"
 icon-image = ""
 text-size = 12
 [paint."*shield*"]
-text-color = ["match", ["get", "class"], "motorway", "#fe640b", ["trunk", "primary"], "#8839ef", "#179299"]
+text-color = ["match", ["get", "class"], "motorway", "#bd4703", ["trunk", "primary"], "#8839ef", "#077a80"]
 text-halo-color = "#eff1f5"
 text-halo-width = 1.5
 [paint."highway-name-major"]
